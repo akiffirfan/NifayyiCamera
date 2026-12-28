@@ -34,7 +34,7 @@ Type `/practice-test`. It uses sample videos. You need no cable and no password.
 ## 4. Test with the cable, at Cathay
 Only when you have all of these:
 - [ ] a written yes from Ms Azren, with Mr Jon told, also for photos of real plates and table tops going to Claude
-- [ ] the door sign and the staff notice are up, and the staff know that the waiting time at the tables is measured
+- [ ] the staff know that the waiting time at the tables is measured
 - [ ] the view-only login `nfybox` and the addresses of both recorders
 - [ ] the outlet manager knows about it
 

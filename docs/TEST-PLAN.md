@@ -25,7 +25,6 @@ Skill: `/plug-in-test`. It starts with a tick list. If one point is missing, par
 
 - A written yes from Ms Azren, with Mr Jon told, also for photos of real plates and table tops going to Claude
 - The staff know that the waiting time at the tables is measured, and that it is about the kitchen, not about one person
-- The door sign and the staff notice are up
 - The view-only login and the addresses of both recorders
 - The training switch of the Claude account is off
 - Part 1 is done

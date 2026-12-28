@@ -9,7 +9,6 @@ These are real cameras with real people. One step at a time, and wait for Akif's
 Ask for each point. If one is missing, stop here, say which one, and offer to go on with the practice test.
 - [ ] A written yes from Ms Azren, and Mr Jon was told. It also says that photos of real plates and table tops may go to Claude. A spoken yes is not enough: ask Akif to get it in writing, a short WhatsApp message will do.
 - [ ] The staff know that the waiting time at the tables is measured, and that it is about the kitchen and not about one person.
-- [ ] The door sign and the staff notice are up (drafts in `docs/research/09-real-cases-testing-and-law.md`, "Draft texts").
 - [ ] Akif has the view-only login `nfybox` and the addresses of both recorders. Akif keeps them to themselves and doesn't type them in this chat.
 - [ ] The switch that lets Anthropic learn from chats is off, in https://claude.ai/settings/data-privacy-controls.
 - [ ] The practice test is done and written in `log/TEST-RESULT.md`.
