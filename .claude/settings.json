@@ -1,0 +1,60 @@
+{
+  "$schema": "https://json.schemastore.org/claude-code-settings.json",
+  "model": "sonnet",
+  "effortLevel": "medium",
+  "attribution": { "commit": "", "pr": "", "sessionUrl": false },
+  "disableClaudeAiConnectors": true,
+  "cleanupPeriodDays": 1,
+  "enableArtifact": false,
+  "permissions": {
+    "defaultMode": "default",
+    "blockReadsOutsideWorkingDirectories": true,
+    "blockWritesOutsideWorkingDirectories": true,
+    "allow": [
+      "Bash(python/python.exe app/*)",
+      "PowerShell(python/python.exe app/*)",
+      "Edit(/log/**)",
+      "Edit(/jobs/**)",
+      "Agent(plate-first-look)",
+      "Agent(plate-second-look)",
+      "Agent(table-look)"
+    ],
+    "ask": [
+      "Edit(/app/**)",
+      "Edit(/docs/**)",
+      "Edit(/menu/**)",
+      "Edit(/videos/**)",
+      "Edit(/.claude/**)",
+      "Edit(/CLAUDE.md)",
+      "Edit(/START-HERE.md)",
+      "Edit(/*.bat)",
+      "Read(/data/plates/**)"
+    ],
+    "deny": [
+      "Read(/data/setup*)",
+      "Read(/data/ai-keys*)",
+      "Edit(/data/**)",
+      "Edit(/python/**)",
+      "Edit(/models/**)",
+      "Bash(git push *)",
+      "PowerShell(git push *)",
+      "Bash(curl *)",
+      "Bash(wget *)",
+      "PowerShell(curl.exe *)",
+      "PowerShell(Invoke-WebRequest *)",
+      "PowerShell(Invoke-RestMethod *)",
+      "Bash(netsh *)",
+      "PowerShell(netsh *)",
+      "PowerShell(New-NetIPAddress *)",
+      "PowerShell(Set-NetIPAddress *)",
+      "PowerShell(Remove-NetIPAddress *)",
+      "PowerShell(Set-NetIPInterface *)",
+      "PowerShell(Set-DnsClientServerAddress *)",
+      "PowerShell(Disable-NetAdapter *)",
+      "PowerShell(Set-NetFirewallProfile *)",
+      "PowerShell(Set-ItemProperty *)",
+      "Bash(reg *)",
+      "PowerShell(reg *)"
+    ]
+  }
+}
