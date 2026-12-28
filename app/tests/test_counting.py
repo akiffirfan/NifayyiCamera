@@ -176,9 +176,25 @@ def time_checks():
     got = play(steady + [(i * .1, 1012 + i * .1) for i in range(50)]); check("the camera starts again: the clock goes on", 1011.9 < got[100] <= 1012.05 and min(np.diff(got)) > 0, got[100])
 
 
+def sleep_checks():
+    """The laptop slept, or its clock was changed: the practice videos go on at once, at normal speed."""
+    import time
+    from camera_test import ROOT, Feed
+    feeds = [Feed(str(ROOT / "videos" / "door-light.mp4")), Feed(str(ROOT / "videos" / "tables-full.mp4"), True)]
+    def goes_on(wait):
+        time.sleep(wait); since = time.time(); n = len(seen); time.sleep(3)
+        return all(f.latest and f.latest[1] > since - 12 for f in feeds) and 20 < len(seen) - n < 60, len(seen) - n
+    seen = []; keep = feeds[0].keep; feeds[0].keep = lambda f: (seen.append(1), keep(f))
+    for what, hours in (("at the start", 0), ("after six hours of sleep", 6.2), ("after the clock was set back an hour", -1)):
+        for f in feeds: f.started -= hours * 3600; f.latest = None
+        ok, n = goes_on(9); check(f"the practice videos play {what}", ok, f"{n} door pictures in 3 s")
+    for f in feeds: f.halt = True
+
+
 if __name__ == "__main__":
     part = sys.argv[1] if len(sys.argv) > 1 else "all"
     if part in ("all", "door"): door_checks()
     if part in ("all", "queue"): queue_checks()
     if part in ("all", "time"): time_checks()
+    if part in ("all", "sleep"): sleep_checks()
     print("ALL PASS" if not failed else f"{len(failed)} FAILED"); sys.exit(bool(failed))

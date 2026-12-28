@@ -124,15 +124,20 @@ class Feed(threading.Thread):
                     if self.halt: return
                     self.keep(f)
                 return
-            length = float(st.duration * st.time_base); lap = 0
+            length = float(st.duration * st.time_base); lap = 0; behind = False
             while not self.halt:                      # a file: play at real speed, again and again
+                begin = 0
                 for f in c.decode(st):
                     wait = self.started + lap * length + float(f.time) - time.time()
+                    if wait < -5 and not behind or abs(wait) > length:      # the laptop slept: go to where the video would be now
+                        gone = time.time() - self.started; lap, begin, behind = int(gone // length), gone % length, True; break
                     if wait < -1: continue
+                    behind = False
                     while wait > 0 and not self.halt: time.sleep(min(wait, .2)); wait -= .2
                     if self.halt: return
                     self.keep(f)
-                lap += 1; c.seek(0)
+                else: lap += 1
+                c.seek(int(begin * 1e6))
 
     def keep(self, f):
         now = time.time()

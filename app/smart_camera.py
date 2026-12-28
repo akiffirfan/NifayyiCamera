@@ -291,6 +291,7 @@ class DoorWatch(Watch):
         if not got:
             if self.at: self.blind()
             self.at = None; return
+        if self.wanted > time.time() + 1: self.wanted = 0      # the clock of the laptop was set back
         for f, t in list(self.feed.past)[-round(1.5 / max(.02, self.apart())):]:
             behind = time.time() - t
             if t < self.wanted or behind > 1.5: continue
