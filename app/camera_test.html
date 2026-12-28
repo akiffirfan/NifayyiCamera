@@ -1,0 +1,197 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Camera test</title>
+<style>
+  :root { --ink:#1b2420; --soft:#5d6a63; --line:#d5dcd7; --ground:#f3f5f2; --card:#fff; --go:#17633f; --bad:#a9301f; --mid:#8a5a00; }
+  * { box-sizing:border-box; }
+  [hidden] { display:none !important; }
+  body { margin:0; background:var(--ground); color:var(--ink); font:17px/1.5 "Segoe UI",system-ui,sans-serif; }
+  main { max-width:1240px; margin:0 auto; padding:28px 24px 60px; }
+  h1 { font-size:28px; margin:0 0 4px; } h2 { font-size:21px; margin:0 0 6px; } h3 { font-size:17px; margin:0 0 4px; }
+  p { margin:0 0 12px; max-width:68ch; } .soft { color:var(--soft); }
+  .card { background:var(--card); border:1px solid var(--line); border-radius:10px; padding:20px; margin-top:20px; }
+  .two { display:grid; grid-template-columns:repeat(auto-fit,minmax(330px,1fr)); gap:20px; align-items:start; } .two .card { margin:0; }
+  label { display:block; margin:0 0 12px; font-weight:600; font-size:15px; }
+  input[type=text],input[type=password],input[type=number],select { display:block; width:100%; margin-top:4px; padding:9px 11px; font:inherit; color:inherit; background:#fff; border:1px solid #9aa69f; border-radius:7px; }
+  button { font:inherit; font-weight:600; padding:10px 18px; border-radius:7px; border:1px solid var(--go); background:var(--go); color:#fff; cursor:pointer; }
+  button.plain { background:#fff; color:var(--go); } button.on { outline:3px solid #8fc7a9; } button:disabled { opacity:.5; cursor:wait; }
+  :focus-visible { outline:3px solid #e0a100; outline-offset:2px; }
+  #message { margin-top:20px; padding:14px 16px; border-radius:8px; background:#fbe9e5; color:var(--bad); font-weight:600; }
+  #wall { display:grid; grid-template-columns:repeat(auto-fill,minmax(230px,1fr)); gap:14px; margin:14px 0 18px; }
+  #wall figure { margin:0; } #wall img { width:100%; aspect-ratio:16/9; object-fit:cover; border-radius:7px; background:#dfe5e1; display:block; }
+  #wall figcaption { font-weight:600; padding-top:4px; }
+  .row { display:flex; flex-wrap:wrap; gap:12px; align-items:end; } .row label { margin:0; min-width:210px; }
+  .view { width:100%; display:block; border-radius:8px; background:#dfe5e1; min-height:120px; }
+  .big { font-size:76px; line-height:1; font-weight:700; font-variant-numeric:tabular-nums; }
+  .side { display:grid; grid-template-columns:repeat(auto-fit,minmax(330px,1fr)); gap:24px; align-items:start; }
+  dl { display:grid; grid-template-columns:auto 1fr; gap:4px 16px; margin:12px 0 0; } dt { color:var(--soft); } dd { margin:0; font-weight:600; }
+  #board { position:relative; touch-action:none; cursor:crosshair; margin-top:12px; } #board canvas { position:absolute; inset:0; width:100%; height:100%; }
+  .answer { padding:12px 14px; border-radius:8px; background:#eef2ef; margin:14px 0; font-weight:600; }
+  .answer.good { background:#e2f2e8; color:var(--go); } .answer.mid { background:#fdf1d8; color:var(--mid); } .answer.bad { background:#fbe9e5; color:var(--bad); }
+</style>
+</head>
+<body>
+<main>
+  <h1>Camera test</h1>
+  <p class="soft">Nothing is recorded: no pictures and no video are saved. Only the numbers you compare are kept.</p>
+  <div id="message" role="alert" hidden></div>
+
+  <section id="step1">
+    <div class="two" style="margin-top:20px">
+      <div class="card">
+        <h2>1. Practice first</h2>
+        <p>Uses sample videos on this computer. You need no cable and no password.</p>
+        <button id="practice">Start practice</button>
+      </div>
+      <div class="card">
+        <h2>2. Then the real cameras</h2>
+        <p>Plug in the cable first. Use the view-only login, never the main password.</p>
+        <p id="net" class="soft"></p>
+        <form id="login" autocomplete="off">
+          <label>Recorder address<input id="address" type="text" inputmode="decimal" placeholder="192.168.1.108" autocomplete="off"></label>
+          <label>User name<input id="user" type="text" autocomplete="off" spellcheck="false"></label>
+          <label>Password<input id="password" type="password" autocomplete="new-password"></label>
+          <button>Connect to the recorder</button>
+        </form>
+      </div>
+    </div>
+  </section>
+
+  <section id="step2" class="card" hidden>
+    <h2 id="wallTitle">These are the cameras</h2>
+    <p id="wallNote" class="soft"></p>
+    <div id="wall"></div>
+    <div class="row">
+      <label>Count people on<select id="pickPeople"></select></label>
+      <label>Look at plates on<select id="pickPlates"></select></label>
+      <button id="use">Start the test</button>
+      <button id="stop" class="plain">Disconnect</button>
+    </div>
+  </section>
+
+  <section id="step3" hidden>
+    <div class="card" id="peopleCard">
+      <h2>People</h2>
+      <div class="side"><div>
+      <img id="peopleView" class="view" alt="Live camera view with a box around every person the program sees">
+      <label style="margin-top:10px;font-weight:400"><input type="checkbox" id="cover"> Cover the people (tick this before you take a photo of the screen)</label>
+      </div><div>
+      <div class="big" id="now">–</div>
+      <p id="nowNote" class="soft">people in view now</p>
+      <h3>Is the number right?</h3>
+      <p>Count the people in the picture yourself, then compare. Do this about 20 times.</p>
+      <form id="compare" class="row"><label>I see<input id="mine" type="number" min="0" max="500"></label><button>Compare</button></form>
+      <div class="answer" id="score">Not compared yet.</div>
+      <dl id="peopleFacts"></dl>
+      </div></div>
+    </div>
+
+    <div class="card" id="platesCard">
+      <h2>Plates</h2>
+      <p>Is this camera close enough? Stop the picture, then click the left edge and the right edge of one plate.</p>
+      <div class="row"><button id="freeze">Stop the picture and measure</button><button id="mark" class="plain">Mark the counter</button></div>
+      <div id="board"><img id="counterView" class="view" alt="Full picture of the counter camera" draggable="false"><canvas id="ink"></canvas></div>
+      <div class="answer" id="width">No plate measured yet.</div>
+      <h3>Does it notice new plates?</h3>
+      <p>Press "Mark the counter" and drag a box around the place where the plates stand. Then put a plate down. It also takes a photo when a plate is taken away.</p>
+      <div class="answer" id="doing">Mark the counter first.</div>
+      <img id="photoView" class="view" style="margin-top:12px" alt="The last photo it took of the counter" hidden>
+      <dl id="plateFacts"></dl>
+    </div>
+  </section>
+</main>
+<script>
+const $ = id => document.getElementById(id);
+let status = {}, frozen = false, tool = null, points = [], area = null, drag = null, wallSeen = "", lastPhotos = -1, chosen = "";
+
+async function send(path, data) {
+  $("message").hidden = true;
+  let r;
+  try { r = await fetch(path, {method:"POST", headers:{"X-Camera-Test":"1", "Content-Type":"application/json"}, body:JSON.stringify(data || {})}); }
+  catch { return fail("The program is not running. Start it again with START-CAMERA-TEST.bat."); }
+  const body = await r.json();
+  return r.ok ? true : fail(body.error);
+}
+function fail(text) { $("message").textContent = text; $("message").hidden = false; $("message").scrollIntoView({block:"nearest"}); return false; }
+async function busy(button, text, work) { const old = button.textContent; button.disabled = true; button.textContent = text; try { await work(); } finally { button.disabled = false; button.textContent = old; await refresh(); } }
+function facts(id, rows) { $(id).replaceChildren(...rows.filter(r => r[1] != null).flatMap(([k, v]) => { const a = document.createElement("dt"), b = document.createElement("dd"); a.textContent = k; b.textContent = v; return [a, b]; })); }
+
+$("practice").onclick = e => busy(e.target, "Starting…", () => send("/practice"));
+$("login").onsubmit = e => { e.preventDefault(); const p = $("password").value; $("password").value = "";
+  busy(e.submitter || e.target.querySelector("button"), "Connecting, up to 40 seconds…", () => send("/connect", {address:$("address").value, user:$("user").value, password:p})); };
+$("use").onclick = e => busy(e.target, "Starting, up to a minute the first time…", async () => {
+  if (await send("/use", {people:$("pickPeople").value, plates:$("pickPlates").value})) { reset(); await refresh(); $("step3").scrollIntoView(); } });
+$("stop").onclick = async () => { await send("/stop"); reset(); wallSeen = ""; refresh(); };
+$("compare").onsubmit = async e => { e.preventDefault(); if ($("mine").value === "") return fail("Fill in how many people you see."); if (await send("/compare", {mine:$("mine").value})) $("mine").value = ""; refresh(); };
+
+function reset() { frozen = false; tool = null; points = []; area = null; lastPhotos = -1; $("photoView").hidden = true; $("width").className = "answer"; $("width").textContent = "No plate measured yet."; buttons(); draw(); }
+function buttons() { $("freeze").textContent = frozen ? "Show live again" : "Stop the picture and measure"; $("freeze").classList.toggle("on", tool === "measure"); $("mark").classList.toggle("on", tool === "mark"); }
+$("freeze").onclick = () => { frozen = !frozen; tool = frozen ? "measure" : null; points = []; buttons(); draw(); };
+$("mark").onclick = () => { tool = tool === "mark" ? null : "mark"; buttons(); };
+
+const spot = e => { const r = $("board").getBoundingClientRect(); return [Math.min(1, Math.max(0, (e.clientX - r.left) / r.width)), Math.min(1, Math.max(0, (e.clientY - r.top) / r.height))]; };
+$("board").onpointerdown = e => { if (!tool) return; const p = spot(e);
+  if (tool === "mark") { drag = p; $("board").setPointerCapture(e.pointerId); return; }
+  if (points.length === 2) points = []; points.push(p); if (points.length === 2) measure(); draw(); };
+$("board").onpointermove = e => { if (drag) { const p = spot(e); area = [Math.min(drag[0], p[0]), Math.min(drag[1], p[1]), Math.max(drag[0], p[0]), Math.max(drag[1], p[1])]; draw(); } };
+$("board").onpointerup = async () => { if (!drag) return; drag = null; tool = null; buttons(); if (!area || !(await send("/area", {area}))) { area = null; draw(); } };
+
+function measure() {
+  const w = $("counterView").naturalWidth, h = $("counterView").naturalHeight, [a, b] = points;
+  const px = Math.round(Math.hypot((a[0] - b[0]) * w, (a[1] - b[1]) * h)), box = $("width");
+  const [kind, text] = px < 200 ? ["bad", "Too small. Plate checking needs a closer camera."] : px <= 300 ? ["mid", "Good enough for big faults only, such as a wrong dish or a missing item."] : ["good", "Good enough to go on with the plate check."];
+  box.className = "answer " + kind; box.textContent = `This plate is ${px} pixels wide. ${text}`;
+}
+function draw() {
+  const c = $("ink"), r = $("board").getBoundingClientRect(); c.width = r.width; c.height = r.height; const g = c.getContext("2d");
+  if (area) { g.strokeStyle = "#e0a100"; g.lineWidth = 3; g.strokeRect(area[0]*c.width, area[1]*c.height, (area[2]-area[0])*c.width, (area[3]-area[1])*c.height); }
+  g.strokeStyle = g.fillStyle = "#e5007d"; g.lineWidth = 2;
+  for (const p of points) { g.beginPath(); g.arc(p[0]*c.width, p[1]*c.height, 5, 0, 7); g.fill(); }
+  if (points.length === 2) { g.beginPath(); g.moveTo(points[0][0]*c.width, points[0][1]*c.height); g.lineTo(points[1][0]*c.width, points[1][1]*c.height); g.stroke(); }
+}
+addEventListener("resize", draw); $("counterView").onload = draw;
+
+function loop(img, path, every, when) {              // the next picture is asked for only after the last one arrived
+  const next = new Image(); const again = () => setTimeout(go, every);
+  const go = () => { if (!when()) return again(); next.src = path() + (path().includes("?") ? "&" : "?") + "t=" + Date.now(); };
+  next.onload = () => { if (when()) img.src = next.src; again(); }; next.onerror = again; go();
+}
+loop($("peopleView"), () => $("cover").checked ? "/people?cover=1" : "/people", 250, () => !!status.people);
+loop($("counterView"), () => "/counter", 1500, () => !!status.plates && !frozen && !drag);
+
+async function refresh() {
+  let s; try { s = await (await fetch("/status")).json(); } catch { return; }
+  status = s;
+  $("step1").hidden = !!s.mode; $("step2").hidden = !s.mode; $("step3").hidden = !s.people && !s.plates;
+  $("net").textContent = s.network.length ? "This computer: " + s.network.map(n => `${n.name} ${n.address}`).join(", ") : "This computer has no network connection now.";
+  if (s.mode) {
+    const real = s.mode === "real";
+    $("wallTitle").textContent = real ? "These are the real cameras" : "These are practice videos";
+    $("wallNote").textContent = s.scan === "looking" ? `Looking for cameras, ${s.wall.length} found so far. This can take a few minutes.` : `${s.wall.length} found. Choose one that sees people, and the one above the serving counter.`;
+    const key = JSON.stringify([s.mode, s.wall]);
+    if (key !== wallSeen) { wallSeen = key;
+      const old = new Map([...$("wall").children].map(f => [f.id + f.dataset.mode, f]));
+      $("wall").replaceChildren(...s.wall.map(c => { const id = "cam" + c.cam; if (old.has(id + s.mode)) return old.get(id + s.mode);
+        const f = document.createElement("figure"), i = new Image(), t = document.createElement("figcaption"); f.id = id; f.dataset.mode = s.mode; i.src = `/wall?cam=${c.cam}&t=${Date.now()}`; i.alt = c.name; t.textContent = c.name; f.append(i, t); return f; }));
+      for (const [id, start] of [["pickPeople", 1], ["pickPlates", 4]]) { const pick = $(id), keep = pick.value;
+        pick.replaceChildren(new Option("No camera", ""), ...s.wall.map(c => new Option(c.name, c.cam))); pick.value = keep || (real ? "" : start); }
+    }
+  }
+  $("peopleCard").hidden = !s.people; $("platesCard").hidden = !s.plates;
+  if (s.people) { const p = s.people;
+    $("now").textContent = p.now ?? "–"; $("nowNote").textContent = p.now == null ? `Not measured: ${p.state}` : "people in view now";
+    facts("peopleFacts", [["Most at the same time", p.most], ["Looks per second", p.looks], ["Time for one look", p.ms && p.ms + " ms"], ["Camera picture", p.size], ["Worked out by", s.chip], ["Processor busy", s.cpu != null ? s.cpu + "%" : null]]);
+    const n = s.compared.length, a = s.compared.reduce((t, c) => t + c[0], 0), b = s.compared.reduce((t, c) => t + c[1], 0), same = s.compared.filter(c => c[0] === c[1]).length;
+    $("score").textContent = n ? `${n} compared. The program counted ${a} people, you counted ${b}. The number was exactly the same ${same} of ${n} times.` : "Not compared yet."; }
+  if (s.plates) { const p = s.plates;
+    $("doing").textContent = `${p.photos} ${p.photos === 1 ? "photo" : "photos"} taken. Now: ${p.doing}.`;
+    if (p.photos !== lastPhotos) { if (p.photos > 0) { $("photoView").src = "/photo?t=" + Date.now(); $("photoView").hidden = false; } lastPhotos = p.photos; }
+    facts("plateFacts", [["Camera picture", p.size], ["A sharp picture comes every", p.every && p.every + " s"], ["Wait for the last photo", p.waited != null ? p.waited + " s" : null], ["Camera", p.state === "ok" ? "working" : p.state]]); }
+}
+setInterval(refresh, 1000); refresh();
+</script>
+</body>
+</html>

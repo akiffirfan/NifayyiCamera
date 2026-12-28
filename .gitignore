@@ -1,0 +1,15 @@
+# Only program code, our own notes and the log go up. Everything else in this folder stays on the laptop.
+# (python, models, menu and videos were added once by the main Claude, so that a clone runs at once.)
+/*
+!/.gitignore
+!/.gitattributes
+!/CLAUDE.md
+!/START-HERE.md
+!/*.bat
+!/app/
+!/docs/
+!/log/
+!/.claude/
+/.claude/settings.local.json
+/.claude/worktrees/
+__pycache__/
