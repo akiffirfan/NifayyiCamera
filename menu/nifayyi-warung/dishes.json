@@ -1,0 +1,326 @@
+[
+ {
+  "n": 1,
+  "name": "Crispy Chicken Chop with Spaghetti Aglio Olio (spicy)",
+  "category": "RASA MALAYSIA",
+  "sheet": 1
+ },
+ {
+  "n": 2,
+  "name": "Chargrill Chicken Chop with Spaghetti Carbonara",
+  "category": "RASA MALAYSIA",
+  "sheet": 1
+ },
+ {
+  "n": 3,
+  "name": "Grill Lamb Shoulder with Spaghetti Aglio Olio (spicy)",
+  "category": "RASA MALAYSIA",
+  "sheet": 1
+ },
+ {
+  "n": 4,
+  "name": "Cream of Fresh Mushroom Soup with Bread",
+  "category": "WESTERN MENU",
+  "sheet": 1
+ },
+ {
+  "n": 5,
+  "name": "Nifayyi Satay Skewer",
+  "category": "WESTERN MENU",
+  "sheet": 1
+ },
+ {
+  "n": 6,
+  "name": "Crispy Sweet & Sour Chicken Chop Rice",
+  "category": "WESTERN MENU",
+  "sheet": 1
+ },
+ {
+  "n": 7,
+  "name": "Burger - Beefy Jack",
+  "category": "WESTERN MENU",
+  "sheet": 1
+ },
+ {
+  "n": 8,
+  "name": "Burger - Cheese & Crisp Chicken",
+  "category": "WESTERN MENU",
+  "sheet": 1
+ },
+ {
+  "n": 9,
+  "name": "Charcoal Grill Chicken Chop Rice",
+  "category": "WESTERN MENU",
+  "sheet": 1
+ },
+ {
+  "n": 10,
+  "name": "Sweet & Sour Crispy Chicken Chop",
+  "category": "WESTERN MENU",
+  "sheet": 1
+ },
+ {
+  "n": 11,
+  "name": "Fish and Chips (Alaska Pollock)",
+  "category": "WESTERN MENU",
+  "sheet": 1
+ },
+ {
+  "n": 12,
+  "name": "Grill Chicken Chop",
+  "category": "WESTERN MENU",
+  "sheet": 1
+ },
+ {
+  "n": 13,
+  "name": "Chargrill Chicken Chop Spaghetti Aglio Olio (spicy)",
+  "category": "WESTERN MENU",
+  "sheet": 1
+ },
+ {
+  "n": 14,
+  "name": "Chargrill Chicken Chop Spaghetti Pomodoro (not spicy)",
+  "category": "WESTERN MENU",
+  "sheet": 1
+ },
+ {
+  "n": 15,
+  "name": "Cheesy Mushroom Chicken Chop",
+  "category": "WESTERN MENU",
+  "sheet": 1
+ },
+ {
+  "n": 16,
+  "name": "Grill Lamb Shoulder with Rosemary Blackpepper",
+  "category": "WESTERN MENU",
+  "sheet": 1
+ },
+ {
+  "n": 17,
+  "name": "Salted Egg Yolk Chicken Rice",
+  "category": "LOCAL MENU",
+  "sheet": 1
+ },
+ {
+  "n": 18,
+  "name": "Nasi Ikan Bawal Penyet",
+  "category": "LOCAL MENU",
+  "sheet": 1
+ },
+ {
+  "n": 19,
+  "name": "Nasi Ayam Bakar",
+  "category": "LOCAL MENU",
+  "sheet": 1
+ },
+ {
+  "n": 20,
+  "name": "Nasi Ayam Penyet",
+  "category": "LOCAL MENU",
+  "sheet": 1
+ },
+ {
+  "n": 21,
+  "name": "Sup Tulang Kambing",
+  "category": "LOCAL MENU",
+  "sheet": 1
+ },
+ {
+  "n": 22,
+  "name": "Nasi Putih",
+  "category": "LOCAL MENU",
+  "sheet": 1
+ },
+ {
+  "n": 23,
+  "name": "Telur Dadar (Kosong)",
+  "category": "LOCAL MENU",
+  "sheet": 1
+ },
+ {
+  "n": 24,
+  "name": "Telur Dadar Cili Bawang",
+  "category": "LOCAL MENU",
+  "sheet": 1
+ },
+ {
+  "n": 25,
+  "name": "Spaghetti Streaky Beef Pesto",
+  "category": "ITALIAN MENU",
+  "sheet": 2
+ },
+ {
+  "n": 26,
+  "name": "Spaghetti Smoked Duck Pesto",
+  "category": "ITALIAN MENU",
+  "sheet": 2
+ },
+ {
+  "n": 27,
+  "name": "Spaghetti Streaky Beef Aglio",
+  "category": "ITALIAN MENU",
+  "sheet": 2
+ },
+ {
+  "n": 28,
+  "name": "Spaghetti Chicken & Mushroom Carbonara",
+  "category": "ITALIAN MENU",
+  "sheet": 2
+ },
+ {
+  "n": 29,
+  "name": "Spaghetti Ebiko & Beef Carbonara",
+  "category": "ITALIAN MENU",
+  "sheet": 2
+ },
+ {
+  "n": 30,
+  "name": "Spaghetti Beef Bolognese",
+  "category": "ITALIAN MENU",
+  "sheet": 2
+ },
+ {
+  "n": 31,
+  "name": "Spaghetti Seafood Aglio Olio (spicy)",
+  "category": "ITALIAN MENU",
+  "sheet": 2
+ },
+ {
+  "n": 32,
+  "name": "Coleslaw",
+  "category": "SALAD MENU",
+  "sheet": 2
+ },
+ {
+  "n": 33,
+  "name": "Cheese Pasta Salad",
+  "category": "SALAD MENU",
+  "sheet": 2
+ },
+ {
+  "n": 34,
+  "name": "Smoke Duck Salad",
+  "category": "SALAD MENU",
+  "sheet": 2
+ },
+ {
+  "n": 35,
+  "name": "Golden Dip Bun",
+  "category": "SIDE DISHES",
+  "sheet": 2
+ },
+ {
+  "n": 36,
+  "name": "Skin-on Crisp French Fries with Mayo & Cheese Sauce",
+  "category": "SIDE DISHES",
+  "sheet": 2
+ },
+ {
+  "n": 37,
+  "name": "Cheesy Wedges",
+  "category": "SIDE DISHES",
+  "sheet": 2
+ },
+ {
+  "n": 38,
+  "name": "Chicken Nuggets",
+  "category": "SIDE DISHES",
+  "sheet": 2
+ },
+ {
+  "n": 39,
+  "name": "Callebaut Chocolate",
+  "category": "DESSERTS",
+  "sheet": 2
+ },
+ {
+  "n": 40,
+  "name": "Chocolate Ganache / Devil Cake",
+  "category": "DESSERTS",
+  "sheet": 2
+ },
+ {
+  "n": 41,
+  "name": "Marshmallow Rainbow Cake",
+  "category": "DESSERTS",
+  "sheet": 2
+ },
+ {
+  "n": 42,
+  "name": "Nutella Cheese Cake",
+  "category": "DESSERTS",
+  "sheet": 2
+ },
+ {
+  "n": 43,
+  "name": "Red Velvet",
+  "category": "DESSERTS",
+  "sheet": 2
+ },
+ {
+  "n": 44,
+  "name": "Burnt Cheese Cake",
+  "category": "DESSERTS",
+  "sheet": 2
+ },
+ {
+  "n": 45,
+  "name": "Hazelnut Torte",
+  "category": "DESSERTS",
+  "sheet": 2
+ },
+ {
+  "n": 46,
+  "name": "Salted Caramel Cheese Cake",
+  "category": "DESSERTS",
+  "sheet": 2
+ },
+ {
+  "n": 47,
+  "name": "Peach Lychee Double Cheese",
+  "category": "DESSERTS",
+  "sheet": 2
+ },
+ {
+  "n": 48,
+  "name": "Pistachio Praline",
+  "category": "DESSERTS",
+  "sheet": 2
+ },
+ {
+  "n": 49,
+  "name": "Gelato Madagascar Vanilla",
+  "category": "DESSERTS",
+  "sheet": 3
+ },
+ {
+  "n": 50,
+  "name": "Gelato Butter Pecan",
+  "category": "DESSERTS",
+  "sheet": 3
+ },
+ {
+  "n": 51,
+  "name": "Gelato Darkest Chocolate",
+  "category": "DESSERTS",
+  "sheet": 3
+ },
+ {
+  "n": 52,
+  "name": "Gelato Uji Matcha",
+  "category": "DESSERTS",
+  "sheet": 3
+ },
+ {
+  "n": 53,
+  "name": "Gelato California Pistachio",
+  "category": "DESSERTS",
+  "sheet": 3
+ },
+ {
+  "n": 54,
+  "name": "Gelato Mango Sorbet",
+  "category": "DESSERTS",
+  "sheet": 3
+ }
+]

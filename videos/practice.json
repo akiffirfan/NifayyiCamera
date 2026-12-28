@@ -1,0 +1,7 @@
+{
+ "1": {"name": "Door", "light": "door-light.mp4", "full": null, "people": false, "door": {"line": [[0.1, 0.8], [0.9, 0.8]], "inside": -1, "depth": 0.085}, "queue": null, "plates": null, "tables": null},
+ "2": {"name": "Dining tables", "light": "tables-light.mp4", "full": "tables-full.mp4", "people": false, "door": null, "queue": null, "plates": null, "tables": [{"name": "Table 1", "area": [[0.2299, 0.2912], [0.3714, 0.2912], [0.3524, 0.3684], [0.1901, 0.3684]]}, {"name": "Table 2", "area": [[0.6286, 0.2912], [0.7701, 0.2912], [0.8099, 0.3684], [0.6476, 0.3684]]}, {"name": "Table 3", "area": [[0.2423, 0.481], [0.4351, 0.481], [0.4214, 0.6324], [0.1876, 0.6324]]}, {"name": "Table 4", "area": [[0.5649, 0.481], [0.7577, 0.481], [0.8124, 0.6324], [0.5786, 0.6324]]}]},
+ "3": {"name": "Shop floor", "light": "light-b.mp4", "full": null, "people": true, "door": null, "queue": null, "plates": null, "tables": null},
+ "4": {"name": "Serving counter", "light": "dishes-light.mp4", "full": "dishes-full.mp4", "people": false, "door": null, "queue": null, "plates": {"area": [0.04, 0.35, 0.98, 0.82]}, "tables": null},
+ "5": {"name": "Ticket queue", "light": "queue-light.mp4", "full": null, "people": false, "door": null, "queue": null, "plates": null, "tables": null}
+}
