@@ -16,7 +16,7 @@ What this folder does: it counts people, measures how long guests wait for their
 1. Is an older copy running? Close its black window, and close Claude there. The old folder can stay, but never open both.
 2. Press the Windows key, type `powershell`, press Enter. Paste these lines one by one:
 
-   `git clone https://github.com/akiffirfan/NifayyiCamera.git C:\NifayyiCamera`
+   `git clone -b main https://github.com/akiffirfan/NifayyiCamera.git C:\NifayyiCamera`
 
    `cd C:\NifayyiCamera`
 
