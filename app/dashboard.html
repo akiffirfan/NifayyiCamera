@@ -97,7 +97,8 @@
   <section id="start" hidden>
     <p style="margin-top:14px">Set it up once. After that it counts by itself, and you only look at this page.</p>
     <div class="two">
-      <div class="card"><h2>Practice first</h2><p>Uses sample videos on this computer. You need no cable and no password.</p><button id="practice">Use the sample videos</button></div>
+      <div class="card"><h2>Practice first</h2><p>Uses sample videos on this computer. You need no cable and no password.</p><button id="practice">Use the sample videos</button>
+        <h2 style="margin-top:28px">Recorded clips</h2><p>Plays video files from the recorder, once and at normal speed. Put them in the folder <b>recordings</b> of this program first. The clips stay on this computer until you delete them.</p><button id="clips">Use the recorded clips</button></div>
       <div class="card"><h2>The real cameras</h2>
         <p>Plug in the cable first. Use the view-only login, never the main password.</p><p id="net" class="soft"></p>
         <form id="login" autocomplete="off">
@@ -160,7 +161,7 @@
     <section id="tab-tables" role="tabpanel" hidden>
       <div class="card"><div class="row apart"><h2 id="visitTitle"></h2><label>Day<select id="visitDay"></select></label></div>
         <p id="visitSums"></p>
-        <p class="soft">Check it with your own watch: start when the guests sit down, stop when the food is on the table. Right means at most 2 minutes away from your own watch.</p><p id="visitScore" class="soft"></p>
+        <p id="watchNote" class="soft" hidden>Check it with your own watch: start when the guests sit down, stop when the food is on the table. Right means at most 2 minutes away from your own watch.</p><p id="visitScore" class="soft"></p>
         <p id="lookState" class="soft"></p><form class="row" id="lookForm" style="margin-bottom:14px"><label><span data-limit></span><input id="lookNow" type="number" min="0" max="1000"></label><button class="plain">Change</button></form>
         <div id="visitRows"></div><p style="margin-top:14px"><button id="visitMore" class="plain" hidden>Show more visits</button></p></div>
     </section>
@@ -181,13 +182,14 @@
 
     <section id="tab-cameras" role="tabpanel" hidden>
       <div class="card"><h2>Do the cameras work?</h2><ul class="lines" id="health"></ul>
-        <div id="viewBox" hidden><h3 id="viewName" style="margin-top:14px"></h3><p class="soft small" style="margin:0 0 6px">The newest picture. People are covered with grey boxes.</p><img id="view" alt="Newest picture of the camera"></div></div>
+        <div id="viewBox" hidden><h3 id="viewName" style="margin-top:14px"></h3><p class="soft small" style="margin:0 0 6px">The newest picture, with a yellow box around every person.</p><img id="view" alt="Newest picture of the camera"></div></div>
       <p style="margin-top:18px"><button id="change" class="plain">Change the setup</button></p>
       <div id="sure" class="card" hidden><p>The counting stops while you change the setup. The numbers so far are kept.</p><div class="row"><button id="yes">Change it</button><button id="no" class="plain">Go on counting</button></div></div>
     </section>
 
     <section id="tab-features" role="tabpanel" hidden>
       <div class="card"><h2>What the cameras do</h2><p class="soft">Switch a part off and it stops counting at once. That time is shown as not measured.</p><div id="switches"></div></div>
+      <div class="card"><h2>Only for testing</h2><div id="testSwitch"></div></div>
       <div class="card"><h2>Not built yet</h2><ul class="lines" id="later"></ul></div>
     </section>
     <p class="soft noprint" id="kept" style="margin-top:22px"></p>
@@ -203,6 +205,8 @@ const clock = x => (x % 12 || 12) + (x % 24 < 12 ? " am" : " pm"), time = t => n
 const date = (d, o = {weekday:"short", day:"numeric", month:"short"}) => new Date(d + "T00:00").toLocaleDateString("en-MY", o);
 const long = m => m == null ? "not measured" : m < 1 ? (m > 0 ? "under 1 min" : "not measured") : m < 60 ? `${Math.round(m)}\u00a0min` : `${Math.floor(Math.round(m) / 60)}\u00a0h\u00a0${Math.round(m) % 60}\u00a0min`;
 let status = {}, tab = "live";
+// Marking results Right or Wrong is only for a test round. The AI checks without it and does not learn from it, so it is off until switched on in Features. Kept in this browser.
+const testing = () => localStorage.getItem("testMode") === "on";
 
 async function send(path, data) {
   $("message").hidden = true; let r;
@@ -215,6 +219,7 @@ async function busy(button, text, work) { const old = button.textContent; button
 
 // ---------------------------------------------------------------- start
 $("practice").onclick = e => busy(e.target, "Starting…", () => send("/practice"));
+$("clips").onclick = e => busy(e.target, "Opening the clips…", () => send("/clips"));
 $("login").onsubmit = e => { e.preventDefault(); const password = $("password").value; $("password").value = "";
   busy(e.submitter || e.target.querySelector("button"), "Connecting, up to 40 seconds…", () => send("/connect", {addresses:[$("address").value, $("address2").value].map(a => a.trim()).filter(Boolean), user:$("user").value, password})); };
 $("back").onclick = e => busy(e.target, "Going back…", () => send("/stop"));
@@ -227,11 +232,11 @@ let wallSeen = "", drawn = {}, part = "area", drag = null, before = null, looks 
 const chosen = key => { const [job, cam] = key.split("-"); return $("wall").querySelector(`${cam ? `[data-cam="${cam}"] ` : ""}input[data-job="${job}"]:checked`)?.closest("[data-cam]"); };      // the tables have one drawing for each camera: tables-2, tables-5
 
 function wall(s) {
-  const real = s.mode === "real", old = s.setup && s.setup.mode === s.mode ? s.setup : null, key = JSON.stringify([s.mode, s.recorders]);
-  $("placeBox").hidden = !real; $("wallNote").textContent = s.scan === "looking" ? `Looking for cameras, ${s.wall.length} found so far. This can take a few minutes.` : `${many(s.wall.length, "camera", "cameras")} found.`;
+  const real = s.mode !== "practice", old = s.setup && s.setup.mode === s.mode ? s.setup : null, key = JSON.stringify([s.mode, s.recorders]);
+  $("placeBox").hidden = !real; $("wallNote").textContent = s.scan === "looking" ? `Looking for cameras, ${s.wall.length} found so far. This can take a few minutes.` : `${s.mode === "clips" ? many(s.wall.length, "clip", "clips") : many(s.wall.length, "camera", "cameras")} found.`;
   if (key !== wallSeen) { wallSeen = key; $("wall").replaceChildren(); looks = {}; part = "area"; $("key").value = "";
     drawn = fromStart(); for (const j in drawn) $("panel-" + j).hidden = true; $("tableBoards").replaceChildren();
-    if (old && real) $("place").value = old.place; $("alarmAt").value = old?.alarm ?? 5; $("waitAt").value = old?.wait_alert ?? 20; $("limitAt").value = old?.limit ?? (real ? 20 : 8);
+    if (old && real) $("place").value = old.outlet || old.place; $("alarmAt").value = old?.alarm ?? 5; $("waitAt").value = old?.wait_alert ?? 20; $("limitAt").value = old?.limit ?? (real ? 20 : 8);
     for (const r of all("[name=checker]")) r.checked = r.value === (old?.checker || "nobody"); }
   for (const c of s.wall) { if ($("wall").querySelector(`[data-cam="${c.cam}"]`)) continue;
     const was = old ? old.cameras.find(p => p.cam === c.cam) : c, tile = h("div", {"data-cam":c.cam}, h("img", {src:`/wall?cam=${c.cam}&t=${Date.now()}`, alt:c.name}), h("label", {}, "Name", h("input", {type:"text", maxlength:40, value:was?.name || c.name, oninput:e => { const t = $("name-tables-" + c.cam); if (t) t.textContent = e.target.value; }})),
@@ -315,14 +320,14 @@ $("swap").onclick = () => { drawn.door.inside *= -1; paint("door"); }; $("depth"
 for (const p of ["area", "window"]) $("pick-" + p).onclick = () => { part = p; paint("queue"); };
 
 const limitText = (plate, tables) => { const text = plate && tables ? "At most this many plates and this many looks at tables a day" : `At most this many ${tables ? "looks at tables" : "plates"} a day`; for (const e of all("[data-limit]")) if (e.textContent !== text) e.textContent = text; };
-function checker() { const c = document.querySelector("[name=checker]:checked").value, real = status.mode === "real", free = c === "free", keys = status.keys || [], plate = !!chosen("plates"), tables = !!chosen("tables"), sends = c !== "nobody" && (plate || !free);
+function checker() { const c = document.querySelector("[name=checker]:checked").value, real = status.mode !== "practice", free = c === "free", keys = status.keys || [], plate = !!chosen("plates"), tables = !!chosen("tables"), sends = c !== "nobody" && (plate || !free);
   $("panel-checker").hidden = !(plate || tables); $("whoTitle").textContent = plate && tables ? "Who checks the plates and the food at the tables?" : plate ? "Who checks the plates?" : "Who checks that the food is on the table?";
   $("whoText").hidden = !tables; $("whoText").textContent = "The camera notices when something new is on a table. A check can tell a plate of food from a drink, a phone or a menu.";
   document.querySelector("[data-who=nobody]").textContent = [plate && "New plates are only noticed and counted.", tables && "At the tables the camera decides alone when the food is there."].filter(Boolean).join(" ");
   document.querySelector("[data-who=free]").textContent = [plate && "It only sees whether the rim is dirty. It does not know our dishes.", tables && "It can't check tables, so there the camera decides alone."].filter(Boolean).join(" ");
   $("checkMore").hidden = !sends; $("keyBox").hidden = $("keyNote").hidden = c === "claude"; limitText(plate, tables && !free);
   $("limitNote").textContent = "When the limit is reached: " + [plate && "new plates are still photographed and counted, but shown as not checked", tables && !free && "at the tables the camera decides alone"].filter(Boolean).join(", and ") + "."; $("aiWarn").hidden = !real;
-  $("aiWarn").textContent = (plate && tables && !free ? "Photos of real plates and of the table tops" : plate ? "Photos of real plates" : "Photos of the table tops") + " leave the outlet, and a hand or arm can be in them. " + (free ? "A free AI company may keep them and learn from them. " : "") + "Get a yes from Ms Azren and Mr Jon first.";
+  $("aiWarn").textContent = (plate && tables && !free ? "Photos of real plates and of the table tops" : plate ? "Photos of real plates" : "Photos of the table tops") + " leave the outlet, and a hand or arm can be in them." + (free ? " A free AI company may keep them and learn from them." : "");
   $("keyName").textContent = free ? "Key for the free AI (OpenRouter or Google Gemini)" : "Claude key of the company";
   const mine = keys.filter(k => /claude|anthropic/i.test(k) !== free);
   $("keyNote").textContent = mine.length ? `This computer already has a key for ${mine.join(" and ")}, so you can leave this empty.` : "The key is saved on this computer in locked form, like the password. Type it yourself and never send it to anyone in a chat."; }
@@ -339,7 +344,7 @@ $("begin").onclick = e => {
   const cameras = tiles.filter(t => JOBS.some(([j]) => on(t, j))).map(t => ({cam:+t.dataset.cam, name:named(t), people:on(t, "people"), door:on(t, "door") ? d.door : null, tables:on(t, "tables") ? d["tables-" + t.dataset.cam].list.map(x => ({name:x.name.trim(), area:x.area})) : null, plates:on(t, "plates") ? d.plates : null, queue:on(t, "queue") ? {area:d.queue.area, window:d.queue.window} : null}));
   if (!cameras.length) return fail("Tick at least one job at one camera.");
   const key = $("key").value, who = document.querySelector("[name=checker]:checked").value; $("key").value = "";
-  busy(e.target, "Starting, up to a minute the first time…", async () => { if (await send("/begin", {place:status.mode === "real" ? $("place").value : "Practice", cameras, checker:chosen("plates") || seats.length && who !== "free" ? who : "nobody", key, limit:+$("limitAt").value, alarm:+$("alarmAt").value, wait_alert:seats.length ? limit : 20})) { wallSeen = ""; go("live"); scrollTo(0, 0); } }); };
+  busy(e.target, "Starting, up to a minute the first time…", async () => { if (await send("/begin", {place:status.mode !== "practice" ? $("place").value : "Practice", cameras, checker:chosen("plates") || seats.length && who !== "free" ? who : "nobody", key, limit:+$("limitAt").value, alarm:+$("alarmAt").value, wait_alert:seats.length ? limit : 20})) { wallSeen = ""; go("live"); scrollTo(0, 0); } }); };
 
 // ---------------------------------------------------------------- one chart: bars, stripes where nothing was measured
 let printing = false;
@@ -367,6 +372,7 @@ const setUp = job => status.setup?.cameras.some(c => has(c, job)), toCameras = (
 const empty = (title, text) => [h("h2", {}, title), h("p", {class:"big quiet"}, "Not set up"), h("p", {class:"soft"}, text, " "), toCameras()], off = title => [h("h2", {}, title), h("p", {class:"big quiet"}, "Switched off"), h("button", {class:"link", onclick:() => go("features")}, "Go to Features")];
 const waits = (w, short) => w.state === "ok" ? short ? `about ${many(w.minutes, "minute", "minutes")}` : w.minutes < 1 ? "The wait is under a minute." : `The wait is about ${many(w.minutes, "minute", "minutes")}.` : w.state === "few" ? "Too few people were served to say how long the wait is." : w.state === "closed" ? "People are waiting, but nobody was served for 5 minutes." : "The wait is shown after 5 minutes of counting.";
 const mins = m => m == null ? "not measured" : m < 1 ? "under 1\u00a0min" : Math.round(m) + "\u00a0min";
+const over = (job, list = status.cameras.filter(c => c.jobs.includes(job))) => list.length > 0 && list.every(c => /clip has ended/i.test(c.state)), ENDED = "The clip has ended";      // a recorded clip is simply over: no fault
 let result = null;
 
 const began = new Map(), seat = i => i.cam + "/" + i.table, waiting = t => (t?.items || []).filter(i => i.state === "sitting" && i.waited != null).sort((a, b) => b.waited - a.waited), isLate = (i, t) => i.late || i.waited > t.alert_at;
@@ -376,16 +382,16 @@ function tick() { if (!$("closed").hidden) return; for (const e of all("[data-cl
 setInterval(tick, 250);
 function liveTables(s) {
   const t = s.live.tables, on = s.features.tables, title = "Waiting for food"; if (t) clocks(t);
-  const wait = waiting(t), rest = (t?.items || []).filter(i => !wait.includes(i)), cams = new Set((t?.items || []).map(i => i.cam)), where = i => cams.size > 1 && h("span", {class:"tiny"}, s.cameras.find(c => c.cam === i.cam)?.name);
+  const wait = waiting(t), rest = (t?.items || []).filter(i => !wait.includes(i)), cams = new Set((t?.items || []).map(i => i.cam)), where = i => cams.size > 1 && h("span", {class:"tiny"}, s.cameras.find(c => c.cam === i.cam)?.name), end = !!t && !t.working && over("tables"), some = !!t && !t.working && over("tables", s.cameras.filter(c => c.jobs.includes("tables") && !c.working));      // some: other tables are still watched
   $("top").classList.toggle("flat", !setUp("tables") || !on || !t);
-  put("liveTables", [t && {...t, items:0}, on, cams.size, wait.map(i => [seat(i), i.name, isLate(i, t)]), rest], () => {
+  put("liveTables", [t && {...t, items:0}, on, end, some, cams.size, wait.map(i => [seat(i), i.name, isLate(i, t)]), rest], () => {
     if (!setUp("tables")) return empty(title, "Choose the cameras that see the tables and draw a box over each table top."); if (!on || !t) return off(title);
     const lost = !t.working || rest.length && rest.every(i => i.state === "unknown"), order = {eating:0, unknown:1, free:2, sitting:1}, tell = i => i.state === "free" ? h("span", {class:"soft"}, "Free") : i.state !== "eating" ? h("span", {class:"soft"}, "Can't see it") : i.waited == null ? "Has food, the wait was not measured" : h("span", {class:i.late ? "over" : null}, "Food after " + mins(i.waited), i.late && ", over the limit");
     return [h("h2", {}, title), h("p", {class:"soft", style:"margin-bottom:4px"}, "The clock starts when guests sit down and stops when the first food is on their table."),
-      !t.working && h("p", {class:"no", style:"margin-top:12px"}, "A camera at the tables gives no picture now, so waits are missed."),
-      wait.length ? h("ul", {class:"waits"}, wait.map(i => h("li", {class:isLate(i, t) ? t.alone ? "maybe" : "late" : null}, h("b", {}, i.name), where(i), h("span", {class:"time", "data-clock":seat(i)}), isLate(i, t) ? h("span", {class:"over"}, t.alone ? "No food seen yet. Please look." : `Waiting over ${t.alert_at} minutes`) : h("span", {class:"soft"}, "minutes waiting")))) : h("p", {class:"big quiet", style:"margin:16px 0"}, lost ? "Not measured now" : "No table is waiting now"),
-      rest.length > 0 && h("ul", {class:"rest"}, rest.sort((a, b) => order[a.state] - order[b.state] || a.cam - b.cam || a.table - b.table).map(i => h("li", {}, h("b", {}, i.name), tell(i), i.state === "eating" && i.sure === "camera" && h("span", {class:"tiny"}, "not checked by the AI"), where(i)))),
-      rest.some(i => i.state === "unknown") && h("p", {class:"soft small", style:"margin:10px 0 0"}, "\"Can't see it\" also stands for guests who already sat there when the counting started. Their wait is not measured."),
+      !t.working && !end && h("p", {class:some ? "soft" : "no", style:"margin-top:12px"}, some ? "A clip has ended, so its tables are no longer timed." : "A camera at the tables gives no picture now, so waits are missed."),
+      wait.length ? h("ul", {class:"waits"}, wait.map(i => h("li", {class:isLate(i, t) ? t.alone ? "maybe" : "late" : null}, h("b", {}, i.name), where(i), h("span", {class:"time", "data-clock":seat(i)}), isLate(i, t) ? h("span", {class:"over"}, t.alone ? "No food seen yet. Please look." : `Waiting over ${t.alert_at} minutes`) : h("span", {class:"soft"}, "minutes waiting")))) : h("p", {class:"big quiet", style:"margin:16px 0"}, end ? ENDED : lost ? "Not measured now" : "No table is waiting now"),
+      !end && rest.length > 0 && h("ul", {class:"rest"}, rest.sort((a, b) => order[a.state] - order[b.state] || a.cam - b.cam || a.table - b.table).map(i => h("li", {}, h("b", {}, i.name), tell(i), i.state === "eating" && i.sure === "camera" && h("span", {class:"tiny"}, "not checked by the AI"), where(i)))),
+      !end && rest.some(i => i.state === "unknown") && h("p", {class:"soft small", style:"margin:10px 0 0"}, "\"Can't see it\" also stands for guests who already sat there when the counting started. Their wait is not measured."),
       h("dl", {class:"facts"}, [["Middle wait today", t.middle == null ? null : mins(t.middle)], ["Slowest wait", t.slowest == null ? null : mins(t.slowest)], ["Visits today", t.minutes ? t.visits : null], ["Waits measured", t.visits ? `${t.measured} of ${t.visits}` : null], [`Over ${t.alert_at} minutes`, t.measured ? t.late : null]].map(([n, v]) => h("div", {}, h("dt", {}, n), h("dd", {class:v == null ? "words" : null}, v ?? (t.minutes && !t.visits ? "No guests yet" : "Not measured yet"))))),
       h("p", {class:"soft small", style:"margin:12px 0 0"}, t.middle == null ? "" : "Middle wait: half of the tables waited shorter, half waited longer. ", t.state && dot(up(t.state)))]; });
   tick();
@@ -393,34 +399,35 @@ function liveTables(s) {
 const lateText = t => { const l = waiting(t).filter(i => isLate(i, t)), n = l.slice(0, 4).map(i => i.name); if (!l.length) return ""; if (l.length > 4) n.push(`${l.length - 4} more`); const who = n.length > 1 ? n.slice(0, -1).join(", ") + " and " + n.at(-1) : n[0];
   return t.alone ? `The camera has seen no food on ${who} for more than ${t.alert_at} minutes. No AI checks this now and the camera alone often misses a plate, so please look there.` : `${who} ${l.length === 1 ? "has" : "have"} waited longer than ${t.alert_at} minutes for food. Please look there: the camera can miss a plate.`; };
 
+const NONE = "No picture from the door camera now. You can go on counting at the door itself.";
 function live(s) {
-  const {door, queue, people, plates} = s.live, on = s.features, hand = s.hand;
+  const {door, queue, people, plates} = s.live, on = s.features, hand = s.hand, gone = {door:!!door && !door.working && over("door"), queue:!!queue && !queue.working && over("queue"), plates:!!plates && !plates.working && over("plates")}, ended = cam => over("", s.cameras.filter(c => c.cam === cam));
   liveTables(s);
-  put("liveDoor", [door, on.walkins], () => { const title = "Walk-ins today";
+  put("liveDoor", [door, on.walkins, gone.door], () => { const title = "Walk-ins today";
     if (!setUp("door")) return empty(title, "Choose the camera at the door and draw a line across the doorway."); if (!on.walkins || !door) return off(title);
-    return [h("h2", {}, title), h("p", {class:door.entries == null ? "big off" : "big"}, door.entries ?? "Not measured yet"),
+    return [h("h2", {}, title), h("p", {class:door.entries != null ? "big" : gone.door ? "big quiet" : "big off"}, door.entries ?? (gone.door ? "Not measured" : "Not measured yet")),
       h("p", {class:"soft"}, door.entries == null ? "" : `${door.entries === 1 ? "person" : "people"} walked in, ${door.exits} walked out. `, door.minutes ? `Measured ${long(door.minutes)} today.` : ""),
-      !door.working && h("p", {class:"no"}, "The door camera gives no picture now, so people are missed."),
+      !door.working && (gone.door ? h("p", {class:"soft"}, ENDED + ".") : h("p", {class:"no"}, "The door camera gives no picture now, so people are missed.")),
       door.warn && h("p", {class:"message warn"}, `${many(door.broken, "person was", "people were")} lost in the doorway, so the real number is higher. The camera may stand too low or too far away.`)]; });
   $("liveQueue").hidden = !queue;
-  if (queue) put("liveQueue", queue, () => { const title = "Queue at the ticket window";
-    const none = queue.waiting == null; return [h("h2", {}, title), h("p", {class:none ? "big off" : "big"}, queue.waiting ?? "Not measured now"),
+  if (queue) put("liveQueue", [queue, gone.queue], () => { const title = "Queue at the ticket window";
+    const none = queue.waiting == null; return [h("h2", {}, title), h("p", {class:!none ? "big" : gone.queue ? "big quiet" : "big off"}, queue.waiting ?? (gone.queue ? ENDED : "Not measured now")),
       h("p", {class:"soft"}, none ? "" : `${queue.waiting === 1 ? "person is" : "people are"} waiting now. `, none ? "" : waits(queue.wait)),
       queue.minutes > 0 && h("p", {class:"soft"}, `${queue.served} served today. `, queue.alarms ? `The queue alarm went on ${many(queue.alarms, "time", "times")}. ` : "", `Measured ${long(queue.minutes)}. At a fast window it can count too few served.`),
-      !queue.working && h("p", {class:"no"}, "The queue camera gives no picture now.")]; });
-  put("livePeople", [people, on.people], () => { const title = "People in view now";
+      !queue.working && !gone.queue && h("p", {class:"no"}, "The queue camera gives no picture now.")]; });
+  put("livePeople", [people, on.people, people.map(c => ended(c.cam))], () => { const title = "People in view now";
     if (!setUp("people")) return empty(title, "Tick \"Count the people in view\" at a camera."); if (!on.people) return off(title);
-    return [h("h2", {}, title), h("ul", {class:"lines"}, people.map(c => h("li", {}, h("b", {}, c.name), c.now == null ? h("span", {class:"no"}, "Not measured now") : h("span", {class:"number"}, c.now)))),
+    return [h("h2", {}, title), h("ul", {class:"lines"}, people.map(c => h("li", {}, h("b", {}, c.name), c.now == null ? ended(c.cam) ? h("span", {class:"soft"}, ENDED + ".") : h("span", {class:"no"}, "Not measured now") : h("span", {class:"number"}, c.now)))),
       h("p", {class:"soft small", style:"margin-top:8px"}, "Two cameras can see the same person, so don't add these numbers up. A camera in the kitchen or at the counter shows staff at their posts, not who they are.")]; });
-  put("livePlates", [plates, on.plates], () => { const title = "Plates today";
+  put("livePlates", [plates, on.plates, gone.plates], () => { const title = "Plates today";
     if (!setUp("plates")) return empty(title, "Choose the camera above the serving counter and draw a box around the counter."); if (!on.plates || !plates) return off(title);
-    return [h("h2", {}, title), !plates.working && !plates.seen ? h("p", {class:"big off"}, "Not measured now") : [h("p", {class:"big"}, plates.seen), h("p", {class:"soft"}, counts(plates))], !plates.working && h("p", {class:"no"}, "The counter camera gives no picture now, so new plates are missed."),
-      h("p", {class:"soft"}, plates.state), h("div", {class:"thumbs"}, plates.items.slice(0, 8).map(p => h("button", {onclick:() => { $("plateDay").value = s.today; go("plates"); }}, picture(p), h("span", {class:"verdict " + VERDICT[p.verdict][1]}, VERDICT[p.verdict][0]), h("br"), p.dish ? low(p.dish.name) : time(p.at))))]; });
+    return [h("h2", {}, title), !plates.working && !plates.seen && !(gone.plates && plates.minutes) ? h("p", {class:gone.plates ? "big quiet" : "big off"}, gone.plates ? "Not measured" : "Not measured now") : [h("p", {class:"big"}, plates.seen), h("p", {class:"soft"}, counts(plates))], !plates.working && (gone.plates ? h("p", {class:"soft"}, ENDED + ".") : h("p", {class:"no"}, "The counter camera gives no picture now, so new plates are missed.")),
+      h("p", {class:"soft"}, plates.state), h("div", {class:"thumbs"}, plates.items.slice(0, 8).map(p => h("button", {onclick:() => { $("plateDay").value = s.today; go("plates"); }}, picture(p), h("span", {class:"verdict " + VERDICT[final(p)][1]}, VERDICT[final(p)][0]), h("br"), p.dish ? low(p.dish.name) : time(p.at))))]; });
   const by = counting(s); put("liveHand", [hand?.started, result, by, !!door && on.walkins], () => { const title = h("h2", {}, "Check the walk-ins by hand");      // the buttons stay while counting, so no press gets lost
     if (!setUp("door") || !on.walkins) return [title, h("p", {class:"soft"}, "This works when a door is set up and switched on.")];
     if (!hand) return [title, h("p", {}, "You see the door camera and press a button for every person. Then you see how close the program is. Count here or at the door itself. Don't look at the program's number first."), h("p", {}, "Count at least 100 people in total before you trust the number."), result && outcome(result), h("button", {onclick:e => busy(e.target, "Starting…", async () => { result = null; if (await send("/hand", {do:"start"})) scrollTo(0, 0); })}, result ? "Count once more" : "Start counting by hand")];
     return [h("p", {class:"small"}, "Press for everyone who walks all the way through the door. Keys: ", h("b", {}, "I"), " in, ", h("b", {}, "O"), " out, ", h("b", {}, "Backspace"), " undo. Count here or at the door itself. Don't look at the program's number first."),
-      h("p", {id:"doorNone", class:"no", hidden:true}, "No picture from the door camera now. You can go on counting at the door itself."), h("img", {id:"doorNow", alt:"The door now", onload:() => { $("doorNow").style.visibility = ""; $("doorNone").hidden = true; setTimeout(film, Math.max(0, 200 - (Date.now() - asked))); }, onerror:() => { if ($("doorNow")) { $("doorNow").style.visibility = "hidden"; $("doorNone").hidden = false; } setTimeout(film, 1000); }}),
+      h("p", {id:"doorNone", class:"no", hidden:true}, NONE), h("img", {id:"doorNow", alt:"The door now", onload:() => { $("doorNow").style.visibility = ""; $("doorNone").hidden = true; setTimeout(film, Math.max(0, 200 - (Date.now() - asked))); }, onerror:() => { if ($("doorNow")) { $("doorNow").style.visibility = "hidden"; const e = $("doorNone"), end = over("door"); e.className = end ? "soft" : "no"; e.textContent = end ? ENDED + ". Press Stop and compare." : NONE; e.hidden = false; } setTimeout(film, 1000); }}),
       h("div", {class:"hand"}, h("button", {"data-do":"in", onclick:() => press("in")}, "In", h("span", {id:"handIns"})), h("button", {"data-do":"out", onclick:() => press("out")}, "Out", h("span", {id:"handOuts"})),
         h("div", {}, h("button", {class:"plain", "data-do":"undo", onclick:() => press("undo")}, "Undo the last one"), h("button", {class:"plain", onclick:e => busy(e.target, "One moment…", async () => { await presses; if (await send("/hand", {do:"stop"})) { result = (await get(`/report?from=${s.today}&to=${s.today}`).catch(() => null))?.hands.at(-1) || null; await refresh(); $("liveHand").scrollIntoView({block:"center"}); } })}, "Stop and compare")))]; });
   if (hand && $("handIns")) { $("handIns").textContent = many(hand.ins, "person", "people"); $("handOuts").textContent = many(hand.outs, "person", "people"); }
@@ -438,6 +445,7 @@ const low = t => t === t.toUpperCase() ? up(t.toLowerCase()) : t;
 
 // ---------------------------------------------------------------- plates
 const VERDICT = {waiting:["Waiting for a check", ""], ok:["Looks good", "good"], flagged:["Has a problem", "problem"], unsure:["Not sure", "maybe"], unclear:["Can't see enough", "maybe"], unknown:["Dish not recognised", "maybe"], no_plate:["No plate here", ""], not_checked:["Not checked", ""]};
+const final = p => p.verdict === "ok" || p.verdict in WHY || p.verdict === "flagged" ? {good:"ok", bad:"flagged"}[p.truth] || p.verdict : p.verdict;      // the AI's result, or what a person changed it to
 const WHY = {unsure:"The two looks don't agree. Please look yourself.", unclear:"The plate is covered, blurred or too small.", unknown:"The AI did not find this dish on the menu."};
 const PARTS = {main:"Main item is there", sides:"Sides are there", sauce:"Sauce is right", garnish:"Garnish is there", rim_clean:"Rim is clean", nothing_extra:"Nothing extra on the plate"}, ANSWER = {yes:"Yes", no:"No", cannot_tell:"Can't tell"};
 const pictures = new Map(), picture = p => { if (!p.photo) return h("div", {class:"none"}, "Photo not kept"); return h("img", {src:`/plate?id=${p.id}&at=${p.at}`, alt:"The plate at " + time(p.at)}); };
@@ -445,28 +453,32 @@ const reuse = (key, src, alt) => { if (!pictures.has(key)) { if (pictures.size >
 const cards = new Map(); let plates = [], plateKey = "", plateShown = 24, scoreAt = "";
 
 function card(p) {
-  const key = JSON.stringify(p), old = cards.get(p.id); if (old?.key === key) return old.e;
-  const open = old?.e.querySelector("details")?.open, focus = old?.e.contains(document.activeElement) && document.activeElement.dataset.f, [word, cls] = VERDICT[p.verdict], sure = p.verdict === "ok" || p.verdict === "flagged", can = sure || p.verdict in WHY;
+  const key = JSON.stringify([p, testing()]), old = cards.get(p.id); if (old?.key === key) return old.e;
+  const open = old?.e.querySelector("details")?.open, focus = old?.e.contains(document.activeElement) && document.activeElement.dataset.f, [word, cls] = VERDICT[final(p)], was = final(p) !== p.verdict, sure = p.verdict === "ok" || p.verdict === "flagged", can = sure || p.verdict in WHY;
   const mark = async (data, b) => { b.disabled = true; if (await send("/mark", {id:p.id, ...data})) await loadPlates(true); b.disabled = false; }, truth = t => ({truth:t, ...(p.dish && p.dish_ok == null ? {dish_ok:true} : {})});
   const choice = (f, text, value) => h("button", {class:"plain" + (p.truth === value ? " on" : ""), "aria-pressed":String(p.truth === value), "data-f":f, onclick:e => mark(truth(value), e.currentTarget)}, text), good = p.verdict === "ok" ? "good" : "bad", bad = p.verdict === "ok" ? "bad" : "good";
+  const pick = h("div", {class:"row", hidden:true}, h("span", {}, "Change to:"), [["good", "ok"], ["bad", "flagged"]].filter(([, v]) => v !== p.verdict).map(([value, v]) => h("button", {class:"plain", "data-f":"to-" + value, onclick:e => mark({truth:value}, e.currentTarget)}, VERDICT[v][0])), h("button", {class:"link", onclick:() => { pick.hidden = true; change.hidden = false; change.focus(); }}, "Cancel"));
+  const change = h("button", {class:"plain", "data-f":"change", onclick:() => { change.hidden = true; pick.hidden = false; pick.querySelector("button").focus(); }}, "Change result");
   const look = (l, name) => l && [h("h3", {style:"margin-top:12px"}, `${name}: ${l.ai}`), l.dish_visible && h("p", {style:"margin:2px 0 0"}, `It sees: ${dot(l.dish_visible)}`), p.dish && h("p", {style:"margin:2px 0 0"}, `Same dish as the menu photo? ${ANSWER[l.same_dish] || "Not asked"}.`), l.checks?.length > 0 && table(["Question", "Answer", "What it saw"], l.checks.map(c => [PARTS[c.id] || c.id, ANSWER[c.answer] || c.answer, c.visible || "–"]))];
   const e = h("article", {}, h("div", {class:"pair"}, h("figure", {}, p.photo ? reuse("p" + p.id, `/plate?id=${p.id}&at=${p.at}`, "The plate at " + time(p.at)) : h("div", {class:"none"}, "Photo not kept"), h("figcaption", {}, `On the counter, ${time(p.at)}`)),
       p.dish && h("figure", {}, reuse(`m${p.dish.menu}/${p.dish.n}/${p.id}`, `/menu?menu=${encodeURIComponent(p.dish.menu)}&n=${p.dish.n}`, "Menu photo of " + low(p.dish.name)), h("figcaption", {}, "Menu photo"))),
-    p.dish && h("h3", {}, low(p.dish.name)), h("p", {class:"verdict " + cls, style:"margin:0 0 6px"}, word), WHY[p.verdict] && h("p", {class:"soft", style:"margin:0 0 6px"}, WHY[p.verdict]), p.reasons?.length > 0 && h("ul", {}, p.reasons.map(r => h("li", {}, r))),
-    can && h("div", {class:"row"}, sure ? [choice("a", "Right", good), choice("b", "Wrong", bad)] : [choice("a", "The plate was good", "good"), choice("b", "It had a problem", "bad")], p.dish && h("button", {class:"plain" + (p.dish_ok === false ? " on" : ""), "aria-pressed":String(p.dish_ok === false), "data-f":"dish", onclick:ev => mark({dish_ok:p.dish_ok === false}, ev.currentTarget)}, "Wrong dish")),
+    p.dish && h("h3", {}, low(p.dish.name)), h("p", {class:"verdict " + cls, style:"margin:0 0 6px"}, word), was ? h("p", {class:"soft", style:"margin:0 0 6px"}, `Changed by a person. The AI's result: ${VERDICT[p.verdict][0]}.`) : WHY[p.verdict] && h("p", {class:"soft", style:"margin:0 0 6px"}, WHY[p.verdict]), final(p) !== "ok" && p.reasons?.length > 0 && h("ul", {}, p.reasons.map(r => h("li", {}, r))),
+    !testing() && (was ? h("button", {class:"plain", "data-f":"change", onclick:e => mark({truth:null}, e.currentTarget)}, "Undo the change") : p.photo && can && p.verdict !== "ok" && [change, pick]),
+    can && testing() && h("div", {class:"row"}, sure ? [choice("a", "Right", good), choice("b", "Wrong", bad)] : [choice("a", "The plate was good", "good"), choice("b", "It had a problem", "bad")], p.dish && h("button", {class:"plain" + (p.dish_ok === false ? " on" : ""), "aria-pressed":String(p.dish_ok === false), "data-f":"dish", onclick:ev => mark({dish_ok:p.dish_ok === false}, ev.currentTarget)}, "Wrong dish")),
     (p.first || p.second) && h("details", {open}, h("summary", {}, "What the AI answered"), look(p.first, "First look"), look(p.second, "Second look")));
   cards.set(p.id, {key, e}); if (focus) requestAnimationFrame(() => e.querySelector(`[data-f="${focus}"]`)?.focus()); return e;
 }
 async function loadPlates(marked) { const day = $("plateDay").value || status.today; let list; try { list = await get("/plates?date=" + day); } catch { return; } if (day !== $("plateDay").value) return; plates = list; showPlates(); if (marked || scoreAt !== status.today) loadScores(); }
 function showPlates() {
-  const s = status, day = $("plateDay").value, today = day === s.today, p = s.live.plates, n = v => plates.filter(x => v.includes(x.verdict)).length;
+  const s = status, day = $("plateDay").value, today = day === s.today, p = s.live.plates, n = v => plates.filter(x => v.includes(final(x))).length;
   $("plateTitle").textContent = today ? "Plates today" : "Plates on " + date(day);
   const sum = today && p ? p : {seen:plates.length, checked:n(["ok", "flagged", "unsure", "unclear", "unknown", "no_plate"]), flagged:n(["flagged"]), unsure:n(["unsure"]), unchecked:n(["not_checked"])};
   $("plateSums").textContent = sum.seen ? `${sum.seen} ${counts(sum)}` : setUp("plates") ? "No plates were seen on this day." : "No serving counter is set up. Go to Cameras and press Change the setup.";
   $("plateState").textContent = today && p ? `${dot(p.state)}${p.checker === "nobody" ? "" : ` ${p.used} of ${p.limit} checks used today.`}` : ""; $("limitForm").hidden = !(today && p && p.checker !== "nobody"); limitText(true, setUp("tables") && p?.checker !== "free"); if (p && document.activeElement !== $("limitNow")) $("limitNow").value = p.limit;
   const list = $("plateList"), want = plates.slice(0, plateShown).map(card); if (want.length !== list.children.length || want.some((e, i) => e !== list.children[i])) list.replaceChildren(...want); $("plateMore").hidden = plates.length <= plateShown;
 }
-async function loadScores() { scoreAt = status.today; try { const r = await get(`/report?from=${status.days.at(-1) || status.today}&to=${status.today}`); put("scores", r.scores, () => scoreLines(r.scores)); } catch {} }
+async function loadScores() { scoreAt = status.today; try { const r = await get(`/report?from=${status.days.at(-1) || status.today}&to=${status.today}`); put("scores", [r.scores, r.changed, testing()], () => [changedLine(r.changed), testing() && scoreLines(r.scores)]); } catch {} }
+const changedLine = c => c?.clear ? [h("p", {}, `The AI gave a clear result for ${many(c.clear, "plate", "plates")}. A person changed ${c.changed ? `${c.changed} of them` : "none of them"}.`), h("p", {class:"soft small"}, "Plates that nobody looked at count as not changed, so the AI can be wrong more often than this.")] : h("p", {class:"soft"}, "No score yet. The AI has not checked a plate.");
 const scoreLines = (list, brief) => { const l = list.filter(x => x.marked || x.dish_marked); return l.length ? [l.map(x => h("p", {}, h("b", {}, x.ai + ": "), x.marked ? `right on ${x.right} of the ${many(x.marked, "plate", "plates")} you marked. ` : "", x.alarms ? `${many(x.alarms, "good plate was", "good plates were")} called a problem. ` : "", x.missed ? `${many(x.missed, "plate with a problem was", "plates with a problem were")} missed. ` : "", x.dish_marked ? `Named the right dish ${x.dish_right} of ${x.dish_marked} times.` : "")), !brief && h("p", {class:"soft"}, "Before we use it for real, at most 1 in 100 good plates may be called a problem. That needs about 200 good and 60 faulty real plates.")] : h("p", {class:"soft"}, "Nothing is marked yet. Press Right or Wrong at the plates above."); };
 $("plateDay").onchange = () => { plateShown = 24; loadPlates(); }; $("plateMore").onclick = () => { plateShown += 24; showPlates(); };
 for (const [form, input] of [["limitForm", "limitNow"], ["lookForm", "lookNow"]]) $(form).onsubmit = e => { e.preventDefault(); busy(e.submitter || e.target.querySelector("button"), "Saving…", () => send("/limit", {limit:+$(input).value})); $(input).blur(); };
@@ -478,14 +490,15 @@ async function loadVisits() { const day = $("visitDay").value || status.today; l
 async function loadWatch() { try { const c = (await get(`/report?from=${status.days.at(-1) || status.today}&to=${status.today}`)).visits_checked; $("visitScore").textContent = c?.marked ? `${many(c.marked, "wait", "waits")} compared with a watch so far, ${c.right} right. Compare at least 100 before you trust the number. 90 of 100 should be right.` : "No wait was compared with a watch yet. Compare at least 100 before you trust the number."; } catch {} }
 function showVisits() {
   const day = $("visitDay").value, today = day === status.today, got = visits.filter(v => v.waited != null).map(v => v.waited), cams = new Set(visits.map(v => v.cam)), at = t => t ? time(t) : "–", f = document.activeElement?.dataset.f;
+  $("watchNote").hidden = !testing();
   $("visitTitle").textContent = today ? "Waits today" : "Waits on " + date(day);
   $("visitSums").textContent = visits.length ? `${many(visits.length, "visit", "visits")}, ${got.length} measured.` + (got.length ? ` Middle wait ${mins(middle(got))}, slowest ${mins(Math.max(...got))}.` : "") : !setUp("tables") ? "No tables are set up. Go to Cameras and press Change the setup." : "No guests were seen at the tables on this day.";
   const t = status.live.tables, asks = today && t && (t.checker === "claude" || t.checker === "api"); limitText(asks && setUp("plates"), true); $("lookForm").hidden = !asks; $("lookState").textContent = asks ? `${dot(up(t.state))} ${t.used} of ${t.limit} looks at tables used today.` : ""; if (asks && document.activeElement !== $("lookNow")) $("lookNow").value = t.limit;
-  put("visitRows", [visits.slice(0, visitShown), today], () => visits.length > 0 && h("table", {class:"visits"}, h("thead", {}, h("tr", {}, ["Table", "Sat down at", "Drink at", "Food at", "Waited", "Your own watch"].map(t => h("th", {scope:"col"}, t)))), h("tbody", {}, visits.slice(0, visitShown).map(v => {
+  put("visitRows", [visits.slice(0, visitShown), today, testing()], () => visits.length > 0 && h("table", {class:"visits"}, h("thead", {}, h("tr", {}, ["Table", "Sat down at", "Drink at", "Food at", "Waited", testing() && "Your own watch"].filter(Boolean).map(t => h("th", {scope:"col"}, t)))), h("tbody", {}, visits.slice(0, visitShown).map(v => {
     const open = today && v.waited == null && !v.why && !v.left_at && !v.food_at, mark = (what, text) => h("button", {class:"plain" + (v.truth === what ? " on" : ""), "aria-pressed":String(v.truth === what), "aria-label":`${text}: ${v.name}, sat down at ${time(v.sat_at)}`, "data-f":v.id + what, onclick:async e => { const b = e.currentTarget; b.disabled = true; if (await send("/visit", {id:v.id, truth:v.truth === what ? null : what})) { await loadVisits(); loadWatch(); } b.disabled = false; }}, text);
     return h("tr", {}, [["Table", [v.name, cams.size > 1 && h("span", {class:"tiny"}, status.setup?.cameras.find(c => c.cam === v.cam)?.name)]], ["Sat down at", at(v.sat_at)], ["Drink at", at(v.drink_at)], ["Food at", at(v.food_at)],
       ["Waited", v.waited != null ? [h("b", {}, mins(v.waited)), v.sure === "camera" && h("span", {class:"tiny"}, "not checked by the AI")] : open ? "Still waiting" : ["Not measured", h("span", {class:"tiny"}, v.why ? dot(up(v.why)) : v.left_at ? "They left before food was seen." : "")]],
-      ["Your own watch", v.waited != null && h("div", {class:"row"}, mark("right", "Right"), mark("wrong", "Wrong"))]].map(([head, what]) => h("td", {"data-head":head}, what))); }))));
+      testing() && ["Your own watch", v.waited != null && h("div", {class:"row"}, mark("right", "Right"), mark("wrong", "Wrong"))]].filter(Boolean).map(([head, what]) => h("td", {"data-head":head}, what))); }))));
   if (f) document.querySelector(`#visitRows [data-f="${f}"]`)?.focus(); $("visitMore").hidden = visits.length <= visitShown;
 }
 $("visitDay").onchange = () => { visitShown = 40; loadVisits(); }; $("visitMore").onclick = () => { visitShown += 40; showVisits(); };
@@ -500,7 +513,7 @@ const sayFood = f => `middle wait ${mins(f.middle)}, slowest ${mins(f.slowest)},
 const food = (f, k) => f[k] == null ? {none:!f.visits, gap:f.visits ? `${many(f.visits, "visit", "visits")}, but no wait could be measured` : "no guests sat down"} : {label:f[k] < 1 ? "under 1" : Math.round(f[k])};
 function showReport() {
   const r = report, week = $("range").value === "week", [from, to] = range(), now = to === status.today ? status.hour : 24;
-  put("report", [r, week, now], () => {
+  put("report", [r, week, now, testing()], () => {
     const doors = r.days.filter(d => d.door), queues = r.days.filter(d => d.queue), seats = r.days.filter(d => d.tables), pl = r.days.filter(d => d.plates), by = new Map(r.hours.map(x => [x.hour, x])), hours = r.hours.map(x => x.hour), first = Math.min(10, ...hours), last = Math.max(21, ...hours), span = Array.from({length:last - first + 1}, (_, i) => first + i);
     const days = {door:doors.length, queue:queues.length, tables:seats.length}, item = (hour, field, value, say) => { const f = by.get(hour)?.[field], future = !week && hour > now; return {tick:clock(hour), name:`${clock(hour)} to ${clock(hour + 1)}`, value:f ? f[value] : null, ...(f && field === "tables" ? food(f, value) : {}), later:future && !f, part:f && f.minutes < 50 * days[field] && !(hour === now), say:f && say(f) + (f.minutes < 58 * days[field] ? `. Measured ${long(f.minutes)}${week ? " in all days together" : ""}` : "")}; };
     const come = total(doors, d => d.door.entries), best = r.hours.reduce((a, x) => x.door?.entries && (!a || x.door.entries > a.door.entries) ? x : a, null), timed = queues.map(d => d.queue).filter(q => q.wait != null && q.served), wait = timed.length ? timed.reduce((a, q) => a + q.wait * q.served, 0) / timed.reduce((a, q) => a + q.served, 0) : null, flagged = total(pl, d => d.plates.flagged), P = k => total(pl, d => d.plates[k]);
@@ -512,7 +525,7 @@ function showReport() {
     const cams = [...new Map(r.days.flatMap(d => d.people || []).map(c => [c.cam, c.name]))], each = (d, cam) => (d.people || []).find(c => c.cam === cam);
     const out = [h("div", {class:"card"}, h("h2", {}, week ? `${date(from)} to ${date(to)}` : date(from, {weekday:"long", day:"numeric", month:"long", year:"numeric"})), h("p", {style:"font-size:19px"}, r.summary),
       h("dl", {class:"facts"}, fact("Walk-ins", come), fact("Busiest hour", best ? `${clock(best.hour)} to ${clock(best.hour + 1)}` : null, true), fact(mid.length > 1 ? "Middle wait for food, by day" : "Middle wait for food", wait2, !mid.length), fact("Slowest wait for food", slow.length ? mins(Math.max(...slow)) : noWait, !slow.length), days.queue > 0 && fact("Average wait at the ticket window", wait == null ? "Too few served" : wait < 1 ? "under a minute" : many(Math.round(wait), "minute", "minutes"), true), fact("Plates with a problem", flagged)))];
-    const platesCard = h("div", {class:"card last"}, h("h2", {}, "Plates"), pl.length ? [h("dl", {class:"facts"}, fact("New plates seen", P("seen")), fact("Checked", P("checked")), fact("With a problem", flagged), fact("Not sure", P("unsure")), fact("Not checked", P("unchecked"))), r.scores.some(x => x.marked) && h("div", {style:"margin-top:14px"}, scoreLines(r.scores, true))] : h("p", {class:"soft"}, "The serving counter was not measured."));
+    const platesCard = h("div", {class:"card last"}, h("h2", {}, "Plates"), pl.length ? [h("dl", {class:"facts"}, fact("New plates seen", P("seen")), fact("Checked", P("checked")), fact("With a problem", flagged), fact("Not sure", P("unsure")), fact("Not checked", P("unchecked"))), r.changed?.clear > 0 && h("div", {style:"margin-top:14px"}, changedLine(r.changed), testing() && r.scores.some(x => x.marked) && scoreLines(r.scores, true))] : h("p", {class:"soft"}, "The serving counter was not measured."));
     out.push(h("div", {class:"two pairs"}, h("div", {class:"side"}, h("div", {class:"card"}, h("h2", {}, "Walk-ins"), days.door ? [week && bars({title:"Walk-ins each day", note:"People who walked in through the door.", items:r.days.map(d => ({tick:date(d.date, {weekday:"short"}), name:date(d.date), value:d.door ? d.door.entries : null, part:d.door && d.door.minutes < 300 && d.date !== status.today, say:d.door && `${d.door.entries} walked in, ${d.door.exits} walked out. Measured ${long(d.door.minutes)}`}))}),
         bars({title:"Walk-ins each hour", note:week ? "All days together." : "People who walked in through the door.", items:span.map(x => item(x, "door", "entries", f => `${f.entries} walked in, ${f.exits} walked out`))})] : h("p", {class:"soft"}, "The door was not measured.")), platesCard),
       h("div", {class:"card"}, h("h2", {}, "Waiting for food at the table"), days.tables ? [waitDays("Middle wait each day", "Minutes. Half of the tables waited shorter, half waited longer.", "middle"), waitHours("Middle wait each hour", (week ? "Minutes, all days together" : "Minutes") + ", by the hour the guests sat down.", "middle"), waitDays("Slowest wait each day", "Minutes.", "slowest"), waitHours("Slowest wait each hour", week ? "Minutes, all days together." : "Minutes.", "slowest"),
@@ -523,7 +536,7 @@ function showReport() {
     out.push(h("div", {class:"card"}, h("h2", {}, "How long was it measured?"), table(["Day", "Door", "Tables", "Serving counter", ...(days.queue ? ["Ticket queue"] : [])], r.days.map(d => [date(d.date), long(d.door?.minutes), long(d.tables?.minutes), long(d.plates?.minutes), ...(days.queue ? [long(d.queue?.minutes)] : [])])), h("p", {class:"soft small", style:"margin-top:8px"}, "What happened in the time that was not measured is missing in all numbers.")));
     out.push(h("div", {class:"card"}, h("h2", {}, "Checked by hand"), r.hands.length ? [table(["When", "For", "In, by hand", "In, program", "Out, by hand", "Out, program"], r.hands.map(x => [`${new Date(x.at * 1000).toLocaleDateString("en-MY", {day:"numeric", month:"short"})}, ${time(x.at)}`, long(x.minutes), x.ins, x.program_ins, x.outs, x.program_outs])),
         h("p", {class:"soft small", style:"margin-top:8px"}, `${total(r.hands, x => x.ins + x.outs)} people counted by hand so far. Count at least 100 before you trust the number.`)] : h("p", {class:"soft"}, "Nobody counted by hand. You can do it on the Live page."),
-      r.visits_checked && h("p", {style:"margin-top:12px"}, r.visits_checked.marked ? `Waiting for food: ${many(r.visits_checked.marked, "wait was", "waits were")} compared with a watch, ${r.visits_checked.right} at most 2 minutes off.` : "No wait for food was compared with a watch. You can do it on the Tables page.")));
+      r.visits_checked && h("p", {style:"margin-top:12px"}, r.visits_checked.marked ? `Waiting for food: ${many(r.visits_checked.marked, "wait was", "waits were")} compared with a watch, ${r.visits_checked.right} at most 2 minutes off.` : "No wait for food was compared with a watch. For a test round, switch on Test mode on the Features page.")));
     if (r.hours.length) out.push(h("div", {class:"card"}, h("details", {style:"margin:0"}, h("summary", {}, "All numbers in a table"), [[week, "Day", r.days, d => date(d.date)], [true, "Hour", r.hours, x => clock(x.hour)]].filter(x => x[0]).map(([, head, list, name]) => [
         table([head, "In", "Out", "Lost in the doorway", "New plates", "Checked", "With a problem"], list.map(x => [name(x), x.door?.entries, x.door?.exits, x.door?.broken, x.plates?.seen, x.plates?.checked, x.plates?.flagged])),
         days.tables > 0 && table([head, "Visits at the tables", "Waits measured", "Middle wait in minutes", "Slowest wait in minutes", "Over the limit"], list.map(x => { const f = x.tables, m = v => v != null ? Math.round(v * 10) / 10 : f && !f.visits ? "no guests" : null; return [name(x), f?.visits, f?.measured, m(f?.middle), m(f?.slowest), f && (f.measured || !f.visits) ? f.late : null]; })),
@@ -537,7 +550,7 @@ let folded = []; addEventListener("beforeprint", () => { printing = true; folded
 // ---------------------------------------------------------------- cameras and features
 const JOB = {door:"door", tables:"tables", queue:"ticket queue", people:"people in view", plates:"plates"}; let viewing = null;
 function cameras(s) {
-  const says = c => c.refused ? ["The recorder refused the login, so this camera is not counted. Ask for the right password, wait 35 minutes, then press Change the setup.", "no"] : c.state === "ok" ? c.working ? ["Working", "ok"] : ["Starting", "soft"] : [dot(up(c.state)), /switched off/i.test(c.state) ? "soft" : "no"];
+  const says = c => c.refused ? ["The recorder refused the login, so this camera is not counted. Ask for the right password, wait 35 minutes, then press Change the setup.", "no"] : c.state === "ok" ? c.working ? ["Working", "ok"] : ["Starting", "soft"] : [dot(up(c.state)), /switched off|clip has ended/i.test(c.state) ? "soft" : "no"];
   put("health", [s.cameras, s.cpu, viewing], () => [...s.cameras.map(c => h("li", {}, h("b", {}, c.name, h("span", {class:"soft", style:"display:block;font-weight:400;font-size:15px"}, up(c.jobs.map(j => JOB[j]).join(", ")))),
       h("span", {class:says(c)[1], style:"flex:2 1 300px"}, says(c)[0]),
       h("button", {class:"plain" + (viewing === c.cam ? " on" : ""), "aria-pressed":String(viewing === c.cam), "aria-label":"Show the picture of " + c.name, disabled:!c.working && viewing !== c.cam, onclick:() => { viewing = viewing === c.cam ? null : c.cam; cameras(status); view(); }}, viewing === c.cam ? "Hide" : "Show"))),
@@ -549,11 +562,13 @@ $("change").onclick = () => { $("sure").hidden = false; $("sure").scrollIntoView
 $("yes").onclick = e => busy(e.target, "One moment, up to 40 seconds…", async () => { if (await send("/change")) { $("sure").hidden = true; wallSeen = ""; } });
 
 const PLAN = [["walkins", "door", "Walk-ins", "Counts who walks in and out through the door.", "Choose the door camera and draw the doorway."], ["tables", "tables", "Waiting for food", "Times every table from the moment the guests sit down until their food is there. It warns on this page when a table waits too long.", "Choose the cameras that see the tables and draw the table tops."], ["people", "people", "People in view, staff seen at the posts", "Counts how many people each camera sees. It never says who they are.", "Tick \"Count the people in view\" at a camera."], ["plates", "plates", "Plating check", "Notices every new plate on the counter and has it checked.", "Choose the counter camera and draw the counter."], ["queue", "queue", "Ticket queue", "Counts who waits, who is served, and how long the wait is.", "Choose the queue camera and draw the queue and the window."], ["alarm", "queue", "Queue alarm", "Warns on this page when too many people wait. It sends no messages.", "It needs the queue first."]];
-const LATER = [["Staff on duty against the roster", "It needs the roster first."], ["Hairnet check", "It needs a close camera and a notice for the staff."], ["Closing check", "It needs photos of how the outlet should look at closing time."]];
+const LATER = [["Staff on duty against the roster", "It needs the roster first."], ["Hairnet check", "It needs a close camera."], ["Closing check", "It needs photos of how the outlet should look at closing time."]];
 function features(s) {
   put("switches", [s.features, s.setup?.cameras.map(c => JOBS.map(([j]) => has(c, j)))], () => PLAN.map(([name, job, title, text, how]) => { const ready = setUp(job) && (name !== "alarm" || s.features.queue), on = ready && s.features[name];
     return h("div", {class:"feature"}, h("div", {}, h("h3", {}, title), h("p", {class:"soft"}, text), !setUp(job) ? h("p", {}, `Not set up. ${how} `, toCameras()) : !ready && h("p", {}, "Switch on Ticket queue first.")),
       h("button", {class:"switch", role:"switch", "aria-checked":String(!!on), "aria-label":title, disabled:!ready, onclick:async e => { e.currentTarget.disabled = true; await send("/feature", {name, on:!on}); await refresh(); shown.switches = ""; features(status); all(".switch")[PLAN.findIndex(p => p[0] === name)]?.focus(); }}, on ? "On" : "Off")); }));
+  put("testSwitch", testing(), () => h("div", {class:"feature"}, h("div", {}, h("h3", {}, "Test mode"), h("p", {class:"soft"}, "Shows the buttons Right and Wrong at the plates and the waits, to find out how often the AI is right. The AI checks everything without it, and it does not learn from the buttons.")),
+    h("button", {class:"switch", role:"switch", "aria-checked":String(testing()), "aria-label":"Test mode", onclick:() => { localStorage.setItem("testMode", testing() ? "off" : "on"); scoreAt = ""; features(status); $("testSwitch").querySelector("button").focus(); }}, testing() ? "On" : "Off")));
   put("later", 1, () => LATER.map(([title, text]) => h("li", {}, h("b", {}, title), h("span", {class:"soft", style:"flex:2 1 300px"}, text))));
 }
 
@@ -583,8 +598,8 @@ async function refresh() {
   document.body.classList.toggle("counting", counting(s));
   const q = run && s.features.alarm && s.live.queue; $("alarm").hidden = !(q && q.alarm_since); if (q && q.alarm_since) { const text = `Queue alarm since ${time(q.alarm_since)}. ${q.waiting == null ? "Many people are" : q.waiting === 0 ? "Nobody is" : q.waiting === 1 ? "1 person is" : q.waiting + " people are"} waiting at the ticket window now.${q.waiting < q.alarm_at && q.waiting != null ? " The alarm ends by itself when the queue stays short for a minute." : ""}`; if ($("alarm").textContent !== text) $("alarm").textContent = text; }
   if (s.step === "choose") wall(s); if (!run) { $("title").textContent = "Smart Camera"; $("sub").textContent = ""; return; }
-  $("title").textContent = s.mode === "practice" ? "Practice, with sample videos" : s.place; $("sub").textContent = `Counting by itself. Last update ${new Date().toLocaleTimeString("en-MY", {hour:"numeric", minute:"2-digit", second:"2-digit"})}.`;
-  const who = (setUp("plates") || setUp("tables")) && s.setup.checker, what = [setUp("plates") && "new plates", setUp("tables") && "table tops"].filter(Boolean).join(" and of "); $("kept").textContent = (who === "claude" || who === "api" ? `Photos of ${what} are sent to Claude. ` : who === "free" ? "Photos of new plates are sent to a free AI on the internet. " : "") + "No video is saved on this computer." + (setUp("plates") ? " Photos of plates with a problem, or where the AI is not sure, stay here for 14 days and are then deleted." : "");
+  $("title").textContent = s.mode === "practice" ? "Practice, with sample videos" : s.place; $("sub").textContent = s.ended ? "The clips have ended, and these are the numbers. To play them again: Cameras, Change the setup." : `Counting by itself. Last update ${new Date().toLocaleTimeString("en-MY", {hour:"numeric", minute:"2-digit", second:"2-digit"})}.`;
+  const who = (setUp("plates") || setUp("tables")) && s.setup.checker, what = [setUp("plates") && "new plates", setUp("tables") && "table tops"].filter(Boolean).join(" and of "); $("kept").textContent = (who === "claude" || who === "api" ? `Photos of ${what} are sent to Claude. ` : who === "free" ? "Photos of new plates are sent to a free AI on the internet. " : "") + (s.mode === "clips" ? "The clips stay in the folder recordings until you delete them." : "No video is saved on this computer.") + (setUp("plates") ? " Photos of plates with a problem, or where the AI is not sure, stay here for 14 days and are then deleted." : "");
   draw(s);
 }
 open_(); setInterval(refresh, 2000); refresh();

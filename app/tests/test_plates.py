@@ -1,9 +1,10 @@
 """Checks the plate rules without any AI: what an answer may look like, what the two looks together mean, and how a plate
 travels through jobs/. Run: python\\python.exe app\\tests\\test_plates.py   (about 20 seconds)"""
-import json, sys, tempfile, threading, time
+import datetime, json, sys, tempfile, threading, time
 from pathlib import Path
 
 APP = Path(__file__).resolve().parent.parent; sys.path.insert(0, str(APP))
+import cv2, numpy as np
 import plates, smart_camera, wait_for_plates
 
 menu = plates.Menu("theater-source"); done = 0
@@ -44,6 +45,19 @@ for name, answer in (("a list", []), ("a number that is not on the menu", first(
     except plates.Wrong: ok = True
     check("refused: " + name, ok)
 
+# the free filter before the check: a photo without food or a dish is thrown away
+class Box:                                            # stands in for the desk
+    def __init__(self): self.got = 0
+    def offer(self, photo, at): self.got += 1
+def counter(food): c = smart_camera.Counter.__new__(smart_camera.Counter); c.desk, c.food, c.skipped = Box(), food, 0; return c
+def broken(img): raise RuntimeError("the finder failed")
+img = np.zeros((300, 400, 3), np.uint8)
+for name, food, want in (("food goes to the check", lambda i: .1, (1, 0)), ("no food: thrown away, not counted", lambda i: .09, (0, 1)), ("a failing finder loses no plate", broken, (1, 0))):
+    c = counter(food); c.plate(img); check(name, (c.desk.got, c.skipped) == want)
+finder = smart_camera.Finder(processor=True); dish = cv2.imread(str(plates.ROOT / "menu" / "theater-source" / "11.jpg"))
+check("the real finder knows a dish from an empty counter", finder.food(dish) >= smart_camera.Counter.LIMIT > finder.food(np.full((300, 400, 3), 150, np.uint8)))
+check("also a small photo, standing and lying", min(finder.food(cv2.resize(dish, z)) for z in ((120, 90), (90, 120))) >= smart_camera.Counter.LIMIT)
+
 # the way through jobs/
 with tempfile.TemporaryDirectory() as tmp:
     tmp = Path(tmp); plates.JOBS = wait_for_plates.JOBS = tmp / "jobs"; plates.rel = lambda p: p.name
@@ -70,5 +84,11 @@ with tempfile.TemporaryDirectory() as tmp:
     desk.mark(1, "bad", None); book.mark("Practice", 1, "bad", None); book.mark("Practice", 2, "bad", True)
     s = {x["ai"]: x for x in smart_camera.scores(book.plates("Practice", 0, 9e12))}
     check("the score: one right, one missed", (s["Both looks together"]["marked"], s["Both looks together"]["right"], s["Both looks together"]["missed"]) == (2, 1, 1))
+    today = datetime.date.today(); r = book.report("Practice", today, today); d = r["days"][0]["plates"]
+    check("a changed result counts, the AI's own answer stays", (d["flagged"], r["changed"]) == (2, dict(clear=2, changed=1)) and [p["verdict"] for p in book.plates("Practice", 0, 9e12) if p["id"] == 1] == ["ok"])
+    book.mark("Practice", 1, None, None); book.mark("Practice", 2, "good", None); r = book.report("Practice", today, today)
+    check("changed to good: no problem any more", (r["days"][0]["plates"]["flagged"], r["changed"]) == (0, dict(clear=2, changed=1)))
+    book.mark("Practice", 2, None, None); book.mark("Practice", 3, "good", None); r = book.report("Practice", today, today)
+    check("undone, and a plate that was never checked can't be changed", (r["days"][0]["plates"]["flagged"], r["days"][0]["plates"]["unchecked"], r["changed"]["changed"]) == (1, 2, 0))
     desk.halt = True; desk.join(); book.db.close()
 print(f"ALL PASS ({done} checks)")

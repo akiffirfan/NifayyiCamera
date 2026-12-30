@@ -77,7 +77,6 @@
       <h2>People</h2>
       <div class="side"><div>
       <img id="peopleView" class="view" alt="Live camera view with a box around every person the program sees">
-      <label style="margin-top:10px;font-weight:400"><input type="checkbox" id="cover"> Cover the people (tick this before you take a photo of the screen)</label>
       </div><div>
       <div class="big" id="now">–</div>
       <p id="nowNote" class="soft">people in view now</p>
@@ -159,7 +158,7 @@ function loop(img, path, every, when) {              // the next picture is aske
   const go = () => { if (!when()) return again(); next.src = path() + (path().includes("?") ? "&" : "?") + "t=" + Date.now(); };
   next.onload = () => { if (when()) img.src = next.src; again(); }; next.onerror = again; go();
 }
-loop($("peopleView"), () => $("cover").checked ? "/people?cover=1" : "/people", 250, () => !!status.people);
+loop($("peopleView"), () => "/people", 250, () => !!status.people);
 loop($("counterView"), () => "/counter", 1500, () => !!status.plates && !frozen && !drag);
 
 async function refresh() {

@@ -28,7 +28,7 @@ sys.path.insert(0, str(HERE))                       # the Python in this folder 
 import cv2, numpy as np
 import plate_ai, plates
 from camera_test import (PRACTICE, Feed, Finder, Page, Plates, Problem, Server, Test, box, is_refusal, jpeg, network,
-                         open_in_turn, picture, ratio)
+                         open_in_turn, open_video, person_box, picture, ratio)
 from counting import Door, Queue, in_order
 from table_check import TableCheck
 from tables import Tables
@@ -36,6 +36,7 @@ from tables import Tables
 SAVE_EVERY = 10.0
 FEATURES = ("walkins", "tables", "queue", "alarm", "people", "plates")
 PLACES = ("Cathay", "Fair Park")
+CLIPS, CLIP_KINDS, MAX_CLIPS = "Recorded clips", {".mp4", ".dav", ".mkv", ".avi", ".mov", ".asf"}, 32
 MAX_CAMERAS_USED, MAX_TABLE_CAMERAS, MAX_TABLES = 8, 4, 12
 BROUGHT = 60.0                                       # food within a minute of sitting down was brought along: staff, or ordered before
 PLATE_SHARE, PLATE_PIXELS = .22, 60                  # a plate (26 cm) on a table of 1.2 m; how wide it must be in the picture (research/04)
@@ -114,8 +115,10 @@ class Book:
     def plate(self, place, at, checker, verdict):
         return self.do("INSERT INTO plates (place, at, checker, asked, verdict, reasons) VALUES (?,?,?,0,?,'[]')", place, at, checker, verdict).lastrowid
     def asked(self, number): self.do("UPDATE plates SET asked = 1 WHERE id = ?", number)
+    @staticmethod
+    def alike(place): return CLIPS + "%" if place.startswith(CLIPS) else place      # every run of the clips has its own numbers, but one daily limit
     def used(self, place):
-        return self.all("SELECT coalesce(sum(asked), 0) FROM plates WHERE place = ? AND at >= ?", place, stamp(datetime.date.today()))[0][0]
+        return self.all("SELECT coalesce(sum(asked), 0) FROM plates WHERE place LIKE ? AND at >= ?", self.alike(place), stamp(datetime.date.today()))[0][0]
     def decided(self, p):
         self.do("UPDATE plates SET verdict = ?, dish = ?, reasons = ?, first = ?, second = ? WHERE id = ?", p["verdict"], *(json.dumps(p[k]) for k in ("dish", "reasons", "first", "second")), p["id"])
     def mark(self, place, number, truth, dish_ok):
@@ -138,7 +141,8 @@ class Book:
         self.do(f"UPDATE visits SET {', '.join(k + ' = ?' for k in now)} WHERE id = ?", *now.values(), number)
     def mark_visit(self, place, number, truth): self.do("UPDATE visits SET truth = ? WHERE id = ? AND place = ? AND food_at IS NOT NULL", truth, number, place)
     def looked(self, place, at): self.event(place, 0, "look", at)
-    def looks(self, place, date): return self.count(place, "look", stamp(date))
+    def looks(self, place, date):
+        return self.all("SELECT count(*) FROM events WHERE place LIKE ? AND kind = 'look' AND at >= ?", self.alike(place), stamp(date))[0][0]
 
     def visits(self, place, start, end):
         return [dict(id=i, cam=c, table=n, name=name, sat_at=s, drink_at=d, food_at=f, left_at=l, waited=round((f - s) / 60, 1) if f is not None and f - s >= BROUGHT else None, sure=sure,
@@ -168,12 +172,17 @@ class Book:
         by_day, by_hour = group(lambda d: d.date()), group(lambda d: d.hour)
         days = [first + datetime.timedelta(days=n) for n in range((last - first).days + 1)]
         out = dict(place=place, days=[dict(date=d.isoformat(), **figures(*by_day.get(d, ([], [], [], [])))) for d in days],
-                   hours=[dict(hour=h, **figures(*by_hour[h])) for h in sorted(by_hour)], scores=scores(seen),
+                   hours=[dict(hour=h, **figures(*by_hour[h])) for h in sorted(by_hour)], scores=scores(seen), changed=changed(seen),
                    visits_checked=dict(marked=sum(v["truth"] is not None for v in visits), right=sum(v["truth"] == "right" for v in visits)),
                    hands=[dict(at=a, minutes=round(s / 60, 1), ins=i, outs=o, program_ins=pi, program_outs=po) for a, s, i, o, pi, po in
                           self.all("SELECT at, seconds, ins, outs, program_ins, program_outs FROM hands WHERE place = ? AND at >= ? AND at < ? ORDER BY at", place, start, end)])
         out["summary"] = summary(figures(minutes, events, seen, visits), out["hours"])
         return out
+
+
+def result(p):
+    """The result that counts: the AI's, or what a person changed it to. The AI's own answer stays in verdict."""
+    return {"good": "ok", "bad": "flagged"}.get(p["truth"], p["verdict"]) if p["verdict"] in ("ok", "flagged", "unsure", "unclear", "unknown") else p["verdict"]
 
 
 def figures_of(minutes, events, seen, visits, names, alert):
@@ -199,10 +208,16 @@ def figures_of(minutes, events, seen, visits, names, alert):
     out["people"] = [dict(cam=cam, name=names.get(cam, f"Camera {cam}"), minutes=round(c[0] / 60, 1), average=round(c[1] / c[0], 1), most=c[2])
                      for cam, c in sorted(time_of("people").items())]
     if (counter := time_of("plates")) or seen:
-        v = collections.Counter(p["verdict"] for p in seen); left = v["not_checked"] + v["waiting"]
+        v = collections.Counter(result(p) for p in seen); left = v["not_checked"] + v["waiting"]
         out["plates"] = dict(minutes=round(sum(c[0] for c in counter.values()) / 60, 1), seen=len(seen) - v["no_plate"], checked=len(seen) - left - v["no_plate"],
                              flagged=v["flagged"], unsure=v["unsure"], unchecked=left)
     return out
+
+
+def changed(seen):
+    """How many plates the AI gave a clear result for, and how many of those results a person changed."""
+    clear = [p for p in seen if p["verdict"] in ("ok", "flagged")]
+    return dict(clear=len(clear), changed=sum(result(p) != p["verdict"] for p in clear))
 
 
 def scores(seen):
@@ -243,7 +258,7 @@ def summary(f, hours):
 # ---------------------------------------------------------------- the part that runs all day
 class Watch:
     """One job of one camera: how often to look, at which part of the picture, and what to do with the people found."""
-    job, every, rank, size, limit, longest = "people", 1.0, 2, 640, .4, 5.0
+    job, every, rank, size, limit, longest = "people", 1.0, 2, 640, .3, 5.0      # .4 missed many seated guests (real clips, 30 Dec)
     def __init__(self, cam, name, feed):
         self.cam, self.name, self.feed, self.next, self.cut = cam, name, feed, 0, (0, 0, 1, 1)
         self.at = self.last = self.seen = None; self.gaps = collections.deque(maxlen=40)
@@ -328,6 +343,9 @@ class TablesWatch(Watch):
         super().__init__(cam, name, feed); self.tables, self.full, self.check = tables, full, check
         self.room = None; self.visit = {}; self.answers = collections.deque(); self.top_at = 0; self.shown = None
     def look(self, looker):
+        if self.feed.ended and self.visit:            # a recorded clip is over: who still waits can't be measured
+            for number in self.visit.values(): looker.daily.book.visit(number, why="The clip ended while they waited.")
+            self.visit = {}
         if not self.room:
             got = self.feed.fresh()
             if not got: return
@@ -372,10 +390,15 @@ class TablesWatch(Watch):
 
 
 class Counter(Plates):
-    """The plate watcher. Every new plate goes to the desk that has it checked."""
-    def __init__(self, cam, name, light, full, area, desk):
-        self.cam, self.name, self.desk = cam, name, desk; super().__init__(light, full); self.area = area
+    """The plate watcher. Every new plate goes to the desk that has it checked. A photo without food or a dish (a cloth, a hand) is
+    thrown away and not counted. The limit was chosen on the counter clip of 28 Dec: 32 of 40 photos with a plate kept, 101 of 105 others thrown away."""
+    LIMIT = .1
+    def __init__(self, cam, name, light, full, area, desk, food):
+        self.cam, self.name, self.desk, self.food, self.skipped = cam, name, desk, food, 0; super().__init__(light, full); self.area = area
     def plate(self, img):
+        try: score = self.food(img)
+        except RuntimeError: score = 1                # the finder failed: better a photo too many than a plate lost
+        if score < self.LIMIT: self.skipped += 1; return
         k = min(1, 1024 / max(img.shape[:2]))
         self.desk.offer(jpeg(cv2.resize(img, None, fx=k, fy=k, interpolation=cv2.INTER_AREA) if k < 1 else img, 90), time.time())
     def working(self): return bool(self.light.fresh() and self.full.fresh(15))
@@ -446,8 +469,8 @@ def corners(v, what):
 
 
 class Daily(Test):
-    def __init__(self, folder):
-        folder.mkdir(parents=True, exist_ok=True)
+    def __init__(self, folder, clips_at=ROOT / "recordings"):
+        folder.mkdir(parents=True, exist_ok=True); self.clips_at, self.clips = clips_at, {}
         self.folder, self.file, self.key_file, self.book = folder, folder / "setup.json", folder / "ai-keys.json", Book(folder / "numbers.db")
         self.looker = self.desk = self.setup = self.note = self.hand = None; self.starting, self.marking = False, {}
         self.features = dict.fromkeys(FEATURES, True)
@@ -466,6 +489,9 @@ class Daily(Test):
             login = (s["user"], open_up(s["password"])) if s["mode"] == "real" else None
             with self.lock:
                 self.clear(); self.mode, self.addresses, self.login = s["mode"], s.get("recorders", []), login
+                self.clips = {int(cam): name for cam, name in s.get("clips", {}).items()}
+                if gone := [self.clips[c["cam"]] for c in s["cameras"] if not Path(self.url(c["cam"], False)).exists()] if self.mode == "clips" else []:
+                    self.clear(); self.note = f"This clip is no longer in the folder {self.clips_at.name}: {', '.join(gone)}. Please set it up once more."; return
                 self.begin(s)
         except (OSError, ValueError, KeyError, TypeError):
             self.clear(); self.note = "The saved setup can't be opened on this computer. Please set it up once more."
@@ -490,6 +516,25 @@ class Daily(Test):
         except (OSError, ValueError): kept = {}
         self.key_file.write_text(json.dumps({**kept, kind: lock_up(key)}))
 
+    def url(self, cam, full):
+        return str(self.clips_at / self.clips[cam]) if self.mode == "clips" else super().url(cam, full)
+
+    def recorded(self):
+        """Clips from the recorder instead of live cameras. A clip keeps its number, so its drawings stay with it."""
+        self.clips_at.mkdir(exist_ok=True); good, bad = {}, []
+        for f in sorted(f for f in self.clips_at.iterdir() if f.suffix.lower() in CLIP_KINDS)[:MAX_CLIPS]:
+            try:
+                with open_video(str(f)) as c: good[f.name] = jpeg(picture(next(c.decode(video=0)), 480))
+            except Exception: bad.append(f.name)
+        cant = f"This program can't play: {', '.join(bad)}." if bad else ""
+        if not good: raise Problem(cant or f"There is no clip yet. Put the video files in this folder: {self.clips_at}")
+        numbers = {name: int(cam) for cam, name in ((self.setup or {}).get("clips") or {}).items()}
+        free = (n for n in range(1, 1000) if n not in numbers.values())
+        with self.lock:
+            self.clear(); self.mode, self.scan, self.note = "clips", "done", cant or None
+            self.clips = {numbers.get(name) or next(free): name for name in good}
+            for cam, name in self.clips.items(): self.wall[cam] = good[name]; self.names[cam] = Path(name).stem[:40]
+
     def begin(self, s):
         if not self.finder: self.finder = Finder()
         for t in self.running: t.halt = True
@@ -497,17 +542,19 @@ class Daily(Test):
         self.book.end_visits(); s.setdefault("wait_alert", 20)
         self.features = {f: bool(s.get("features", {}).get(f, True)) for f in FEATURES}; self.hand = None
         t0, light, watches, extra, counter, self.desk = time.time(), {}, [], [], None, None
+        if once := s["mode"] == "clips":              # each run counts from zero, and has 3 seconds to open the files
+            t0 += 3; s["place"] = f"{CLIPS}, {datetime.datetime.now():%d %b %H:%M:%S}"
         if any(c["plates"] or c.get("tables") for c in s["cameras"]):
-            self.desk = plates.Desk(self.book, s["place"], plates.MENUS[s["place"]], s["checker"], s["limit"], self.keys(), self.folder, s["mode"] == "practice")
+            self.desk = plates.Desk(self.book, s["place"], plates.MENUS[s.get("outlet") or s["place"]], s["checker"], s["limit"], self.keys(), self.folder, s["mode"] == "practice")
             self.desk.tables = TableCheck(self.desk); extra.append(self.desk)
         for c in s["cameras"]:                        # one connection, also when a camera has several jobs
-            cam, name = c["cam"], c["name"]; feed = light[cam] = Feed(self.url(cam, False), started=t0)
+            cam, name = c["cam"], c["name"]; feed = light[cam] = Feed(self.url(cam, False), started=t0, once=once)
             if c["door"]: watches.append(DoorWatch(cam, name, feed, c["door"], self.finder.quick))
             if c["queue"]: watches.append(QueueWatch(cam, name, feed, c["queue"], s["alarm"]))
             if c["people"]: watches.append(Watch(cam, name, feed))
-            if c["plates"] or c.get("tables"): full = Feed(self.url(cam, True), sharp=True, started=t0); extra.append(full)
+            if c["plates"] or c.get("tables"): full = Feed(self.url(cam, True), sharp=True, started=t0, once=once); extra.append(full)
             if c.get("tables"): watches.append(TablesWatch(cam, name, feed, c["tables"], full, self.desk.tables))
-            if c["plates"]: counter = Counter(cam, name, feed, full, tuple(c["plates"]["area"]), self.desk); extra.append(counter)
+            if c["plates"]: counter = Counter(cam, name, feed, full, tuple(c["plates"]["area"]), self.desk, lambda img: self.finder.food(img)); extra.append(counter)
             self.book.name(s["place"], cam, name)
         self.looker = Looker(self, s["place"], watches, counter)
         self.running = [*light.values(), *extra, self.looker]; self.setup, self.note = s, None
@@ -548,7 +595,7 @@ class Daily(Test):
         if sum(bool(c["queue"]) for c in cameras) > 1: raise Problem("Choose one camera for the queue.")
         if sum(bool(c["tables"]) for c in cameras) > MAX_TABLE_CAMERAS: raise Problem(f"Choose at most {MAX_TABLE_CAMERAS} cameras for the tables.")
         place = "Practice" if self.mode == "practice" else str(d.get("place"))
-        if self.mode == "real" and place not in PLACES: raise Problem("Choose which outlet this is.")
+        if self.mode != "practice" and place not in PLACES: raise Problem("Choose which outlet this is.")
         checker = str(d.get("checker") or "nobody") if any(c["plates"] or c["tables"] for c in cameras) else "nobody"
         if checker not in plates.CHECKERS: raise Problem("Choose who checks the food.")
         if checker in ("free", "api"):
@@ -560,6 +607,7 @@ class Daily(Test):
                  alarm=self.number(d.get("alarm", 5), 2, 50, "how many people give an alarm"),
                  wait_alert=self.number(d.get("wait_alert", 20), 5, 90, "after how many minutes a table waits too long"), features=self.features)
         if self.mode == "real": s.update(recorders=self.addresses, user=self.login[0], password=lock_up(self.login[1]))
+        if self.mode == "clips": s.update(outlet=place, clips=self.clips)
         with self.lock: self.begin(s); self.save()
 
     @staticmethod
@@ -596,6 +644,7 @@ class Daily(Test):
     def change(self):
         """Back to choosing cameras. The numbers stay. If the recorder doesn't answer, the counting goes on."""
         if self.mode == "practice": self.practice()
+        elif self.mode == "clips": self.recorded()
         elif any(getattr(t, "refused", False) for t in self.running): self.clear()      # ask for the login again
         else: self.connect(self.addresses, *self.login)
 
@@ -603,7 +652,7 @@ class Daily(Test):
         return "starting" if self.starting else "run" if self.looker else "choose" if self.wall else "start"
 
     def view(self, cam):
-        """The newest picture of a camera with the drawings on it. People are covered with grey boxes."""
+        """The newest picture of a camera with the drawings on it, and a yellow box around every person."""
         c = next((c for c in self.setup["cameras"] if c["cam"] == cam), None) if self.setup and self.looker else None
         if not c: return None
         seen = [w for w in self.looker.watches if w.cam == cam and w.seen and w.working()]; feed = next((w.feed for w in seen), None)
@@ -613,7 +662,7 @@ class Daily(Test):
             if not got: return None
             frame, people = got[0], []
         img = picture(frame, 1280); h, w = img.shape[:2]; at = lambda p: (int(p[0] * w), int(p[1] * h))
-        for b in people: cv2.rectangle(img, at(b[:2]), at(b[2:4]), (150, 150, 150), -1); cv2.rectangle(img, at(b[:2]), at(b[2:4]), (70, 200, 40), 2)
+        for b in people: person_box(img, b)
         def lines(pts, colour): cv2.polylines(img, [np.array([at(p) for p in pts], np.int32)], len(pts) > 2, colour, 3, cv2.LINE_AA)
         if d := c["door"]:
             lines(d["line"], (0, 160, 230)); (x1, y1), (x2, y2) = [(p[0] * w, p[1] * h) for p in d["line"]]
@@ -629,7 +678,7 @@ class Daily(Test):
         out = dict(step=self.step(), mode=self.mode, scan=self.scan, note=self.note, saved=self.file.exists(), today=today.isoformat(),
                    hour=datetime.datetime.now().hour, network=network(), recorders=self.addresses, keys=[],
                    wall=[dict(PRACTICE[c] if self.mode == "practice" else {}, cam=c, name=self.names[c]) for c in sorted(self.wall)],
-                   setup=s and {key: s.get(key) for key in ("place", "mode", "cameras", "checker", "limit", "alarm", "wait_alert")})
+                   setup=s and {key: s.get(key) for key in ("place", "outlet", "mode", "cameras", "checker", "limit", "alarm", "wait_alert")})
         if not k:
             if out["step"] == "choose": out["keys"] = [plate_ai.NAMES.get(key, "Claude API") for key in self.keys()]
             return out
@@ -665,7 +714,8 @@ class Daily(Test):
             cameras.append(dict(cam=cam["cam"], name=cam["name"], jobs=[w.job for w in ws] + (["plates"] if plate else []), state="Switched off" if idle and state == "ok" else state,
                                 working=all(w.working() for w in ws if k.on(w)) and (not plate or not f["plates"] or plate.working()), looks=ws[0].looks() if ws else None,
                                 refused=feed.refused or bool(plate and plate.full.refused)))
-        out.update(place=k.place, days=self.book.days(k.place), trouble=k.trouble, cpu=self.cpu, chip=self.finder.name, features=f, live=live, cameras=cameras,
+        feeds = [w.feed for w in k.watches] + ([c.light] if c else [])
+        out.update(ended=all(f.ended for f in feeds), place=k.place, days=self.book.days(k.place), trouble=k.trouble, cpu=self.cpu, chip=self.finder.name, features=f, live=live, cameras=cameras,
                    hand=self.hand and dict(started=self.hand["started"], ins=self.hand["taps"].count("in"), outs=self.hand["taps"].count("out")))
         return out
 
@@ -733,9 +783,10 @@ class DailyPage(Page):
     def shot(self, data): self.give(data, "image/jpeg") if data else self.give({"error": "no picture"}, code=404)
 
     def act(self, t, path, d):
-        if path in ("/practice", "/connect", "/begin") and t.step() == "run": raise Problem("It is already counting.")
+        if path in ("/practice", "/clips", "/connect", "/begin") and t.step() == "run": raise Problem("It is already counting.")
         if path in ("/feature", "/limit", "/hand", "/mark", "/visit", "/change") and not t.looker: raise Problem("It is not counting yet.")
         if path == "/connect": t.connect([str(a) for a in d["addresses"]], str(d.get("user", "")), str(d.get("password", "")))
+        elif path == "/clips": t.recorded()
         elif path == "/look": t.look_full(int(d["cam"]))
         elif path == "/begin": t.save_and_begin(d)
         elif path == "/mark": t.mark(d)
@@ -754,14 +805,14 @@ class DailyPage(Page):
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--port", type=int, default=8766); ap.add_argument("--no-open", action="store_true")
-    ap.add_argument("--data", type=Path, default=ROOT / "data")
+    ap.add_argument("--data", type=Path, default=ROOT / "data"); ap.add_argument("--clips", type=Path, default=ROOT / "recordings")
     a = ap.parse_args(); address = f"http://127.0.0.1:{a.port}"
     server = Server.at(a.port, DailyPage)             # first, so a second copy can't count the same people twice
     if not server:
         print(f"The smart camera is already running: {address}\nYou can close this window.")
         if not a.no_open: webbrowser.open(address)
         return
-    DailyPage.test, DailyPage.hosts = Daily(a.data), (f"127.0.0.1:{a.port}", f"localhost:{a.port}")
+    DailyPage.test, DailyPage.hosts = Daily(a.data, a.clips), (f"127.0.0.1:{a.port}", f"localhost:{a.port}")
     print(f"The smart camera is open in your browser: {address}\nKeep this window open. It counts until you close it.")
     if not a.no_open: webbrowser.open(address)
     try: server.serve_forever()

@@ -33,6 +33,7 @@ MAX_REFUSED, REFUSED_WAIT = 2, 35 * 60
 MAX_CAMERAS = 32                                     # cameras asked for on one recorder. The second recorder has 101 to 132
 LOOK_EVERY = .2                                      # five looks a second
 STILL_SECS = 1.0
+YELLOW = (0, 220, 255)                                # blue, green, red: the box around a person
 SQUEEZED = {(704, 576), (704, 480), (352, 288), (352, 240)}      # light copies of a wide picture, pressed together
 PRACTICE = {int(k): c for k, c in json.loads((ROOT / "videos" / "practice.json").read_text(encoding="utf-8")).items()}
 
@@ -92,9 +93,9 @@ def open_video(url):
 # ---------------------------------------------------------------- one video
 class Feed(threading.Thread):
     """Reads one video in its own thread and keeps only the newest picture."""
-    def __init__(self, url, sharp=False, started=None):
+    def __init__(self, url, sharp=False, started=None, once=False):
         super().__init__(daemon=True)
-        self.url, self.sharp, self.started = url, sharp, started or time.time()
+        self.url, self.sharp, self.started = url, sharp, started or time.time(); self.once, self.ended = once, False
         self.latest = None; self.halt = self.refused = False; self.state = "connecting"; self.gaps = collections.deque(maxlen=8)
         self.past = None; self.shift = None
         self.start()
@@ -104,6 +105,7 @@ class Feed(threading.Thread):
         while not self.halt:
             try:
                 self.read(live)
+                if self.ended: return
                 self.state = "the video stopped, connecting again"
             except Problem as e:
                 self.state = str(e); self.refused = True; return
@@ -124,6 +126,7 @@ class Feed(threading.Thread):
                     if self.halt: return
                     self.keep(f)
                 return
+            if self.once: return self.play_once(c, st)
             length = float(st.duration * st.time_base); lap = 0; behind = False
             while not self.halt:                      # a file: play at real speed, again and again
                 begin = 0
@@ -138,6 +141,24 @@ class Feed(threading.Thread):
                     self.keep(f)
                 else: lap += 1
                 c.seek(int(begin * 1e6))
+
+    def play_once(self, c, st):
+        """A recorded clip: at real speed and only once. A second time would count the same people again."""
+        start = None if st.start_time is None else float(st.start_time * st.time_base); n = 0; kept = False
+        for packet in c.demux(st):
+            try: frames = packet.decode()
+            except av.error.InvalidDataError: continue     # a broken piece: go on after it, like a video player
+            for f in frames:
+                at = float(f.time) if f.time is not None else n / 25; n += 1
+                if start is None: start = at
+                wait = self.started + at - start - time.time()
+                if abs(wait) > 5: self.started -= wait; wait = 0      # a gap in the recording, or the laptop slept: go on from here
+                if wait < -1: continue
+                while wait > 0 and not self.halt: time.sleep(min(wait, .2)); wait -= .2
+                if self.halt: return
+                self.keep(f); kept = True
+            if self.halt: return
+        self.ended, self.state = True, "the clip has ended" if kept else "this clip can't be played"
 
     def keep(self, f):
         now = time.time()
@@ -177,6 +198,7 @@ def jpeg(img, quality=85):
 
 
 # ---------------------------------------------------------------- finding people
+FOOD = [41, 45, 50, 53, 55]                           # what the model calls cup, bowl, broccoli, pizza, cake. Not hot dog or banana: it takes hands for those
 class Finder:
     """Finds people. The 640 size looks at a whole picture, the 320 size at a cut-out: a door or a queue."""
     def __init__(self, processor=False):
@@ -214,6 +236,18 @@ class Finder:
             found = boxes(self.requests[size].infer({0: x.transpose(2, 0, 1)[None].astype(np.float32) / 255})[0], limit)
         return [(a + (q[0]-x0)/w*(c-a), b + (q[1]-y0)/h*(d-b), a + (q[2]-x0)/w*(c-a), b + (q[3]-y0)/h*(d-b), float(q[4])) for q in found]
 
+    def food(self, img):
+        """How sure it is that a photo shows a cup, a bowl or food, 0 to 1. The same model that finds people knows these too."""
+        size = 320; k = size / max(img.shape[:2]); part = cv2.resize(img, (max(1, round(img.shape[1]*k)), max(1, round(img.shape[0]*k))), interpolation=cv2.INTER_AREA)
+        h, w = part.shape[:2]; x0, y0 = (size - w) // 2, (size - h) // 2
+        x = np.full((size, size, 3), 114, np.uint8); x[y0:y0+h, x0:x0+w] = part[:, :, ::-1]
+        with self.lock: return float(self.requests[size].infer({0: x.transpose(2, 0, 1)[None].astype(np.float32) / 255})[0][0][[4 + c for c in FOOD]].max())
+
+
+def person_box(img, b):
+    """A yellow box around one person. Nothing is covered."""
+    h, w = img.shape[:2]; cv2.rectangle(img, (int(b[0]*w), int(b[1]*h)), (int(b[2]*w), int(b[3]*h)), YELLOW, 2)
+
 
 class People(threading.Thread):
     def __init__(self, feed, finder):
@@ -239,13 +273,10 @@ class People(threading.Thread):
         c = list(self.counts)
         return int(np.median(c)) if c else None
 
-    def view(self, cover):
+    def view(self):
         if not self.seen: return None
         img = picture(self.seen[0], 960); h, w = img.shape[:2]
-        for a, b, c, d, _ in self.seen[1]:
-            p, q = (int(a*w), int(b*h)), (int(c*w), int(d*h))
-            if cover: cv2.rectangle(img, p, q, (150, 150, 150), -1)
-            cv2.rectangle(img, p, q, (70, 200, 40), 2)
+        for b in self.seen[1]: person_box(img, b)
         return img
 
     def numbers(self):
@@ -519,7 +550,7 @@ class Page(BaseHTTPRequestHandler):
             elif u.path == "/status": self.give(t.status())
             elif u.path == "/wall":
                 pic = t.wall.get(int(q["cam"][0])); self.give(pic, "image/jpeg") if pic else self.image(None)
-            elif u.path == "/people": self.image(t.people.view("cover" in q) if t.people else None)
+            elif u.path == "/people": self.image(t.people.view() if t.people else None)
             elif u.path == "/counter":
                 got = t.plates.full.latest if t.plates else None; self.image(picture(got[0]) if got else None, 92)
             elif u.path == "/photo": self.image(t.plates.photo if t.plates else None, 92)
