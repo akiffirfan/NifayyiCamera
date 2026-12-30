@@ -44,7 +44,7 @@ QUESTIONS, ASK_GAP = 4, 60.0
 LOOK_ANYWAY = 600.0, 900.0, 1200.0                    # still waiting: ask once more, the camera may have missed the food
 UNSURE = 120.0                                       # the table was hidden longer than this when the food came
 LONGEST = 90 * 60.0                                  # nothing seen for this long: the food was missed
-GREY = (128, 128, 128)
+YELLOW = (0, 220, 255)
 TOO_EARLY = "Something was put on the table in the first two minutes. It may have been the food."
 
 
@@ -343,16 +343,9 @@ class Tables:
         self.lose(i, v, t, f"The food check could not say after {QUESTIONS} looks whether the food was there.", events)
 
     def photo(self, table, img):
-        """Only the table top. Everything around it and every head is grey."""
+        """The table as the camera sees it, with a yellow line around the table that is meant."""
         H, W = img.shape[:2]; a = table.wide * H; x, y = np.maximum(np.floor(a.min(0)).astype(int), 0); u, v = np.ceil(a.max(0)).astype(int) + 1
-        part = img[y:v, x:u].copy(); mask = np.zeros(part.shape[:2], np.uint8)
-        cv2.fillConvexPoly(mask, np.round(a - (x, y)).astype(np.int32), 1); part[mask == 0] = GREY
-        for at, people in self.people:
-            if at <= self.last - 6: continue          # the finder misses somebody now and then, so the last three looks
-            for q in people:
-                w = self.spot(q)[2]; pad = .1 * w; low = head(q[1], q[3], w)
-                l, r = (q[0] * self.ratio - pad) * H - x, (q[2] * self.ratio + pad) * H - x
-                part[max(0, int((q[1] - pad) * H - y)):max(0, int(low * H - y)), max(0, int(l)):max(0, int(r))] = GREY
+        part = img[y:v, x:u].copy(); cv2.polylines(part, [np.round(a - (x, y)).astype(np.int32)], True, YELLOW, max(1, round(max(part.shape[:2]) / 300)), cv2.LINE_AA)
         k = min(2, 800 / max(part.shape[:2]))
         return cv2.resize(part, None, fx=k, fy=k, interpolation=cv2.INTER_AREA if k < 1 else cv2.INTER_CUBIC)
 

@@ -35,7 +35,7 @@ with tempfile.TemporaryDirectory() as tmp:
     desk.offer(b"photo", time.time()); lines = wait_for_plates.take(4)
     check("tables go out before plates", lines == ["TABLE jobs/t9-1", "TABLE jobs/t9-2", "TABLE jobs/t9-3", "FIRST jobs/1-first"], lines)
     text = (plates.JOBS / "t9-1" / "question.md").read_text(encoding="utf-8")
-    check("the question names both pictures and the answer file", all(f"t9-1/{n}" in text for n in ("before.jpg", "now.jpg", "answer.json")) and "never" in text.lower())
+    check("the question names both pictures and the answer file", all(f"t9-1/{n}" in text for n in ("before.jpg", "now.jpg", "answer.json")) and "yellow line" in text)
     (plates.JOBS / "t9-1" / "answer.json").write_text(json.dumps(GOOD)); (plates.JOBS / "t9-2" / "answer.json").write_text(json.dumps({**GOOD, "new_food": "perhaps"}))
     check("the answers come back, an unusable one as None", until(lambda: len(got) == 2) and dict(got) == {1: {k: GOOD[k] for k in table_check.KEYS}, 2: None}, got)
     check("their folders are gone", not (plates.JOBS / "t9-1").exists() and not (plates.JOBS / "t9-2").exists())

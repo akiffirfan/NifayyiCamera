@@ -130,7 +130,7 @@ def visits():
     r = Room().guest(0, "far", 100, 1500).put(0, "plate", "far", 700).run(1800)
     check("a normal visit", close(r.got("sat"), 100) and close(r.got("food"), 700) and close(r.got("left"), 1500) and r.got("left")[0]["food"] and r.got("food")[0]["sure"] == "ai", r.times())
     check("free again after the visit", r.state()["state"] == "free")
-    e = r.asked[0]; check("the pictures: at most 800 px, only the table", max(e["now"].shape) <= 800 and tuple(e["now"][0, 0]) == (128, 128, 128) and e["before"].shape == e["now"].shape, e["now"].shape)
+    e = r.asked[0]; check("the pictures: at most 800 px, a yellow line around the table, nothing covered in grey", max(e["now"].shape) <= 800 and e["before"].shape == e["now"].shape and all((np.abs(e[p].astype(int) - (0, 220, 255)).max(2) < 60).sum() > 200 and not (e[p] == 128).all(2).any() for p in ("before", "now")), e["now"].shape)
     r = Room().guest(0, "far", 100, 1500).put(0, "plate", "far", 700).run(500); s = r.state()
     check("the clock runs while they wait", s["state"] == "sitting" and abs(s["waited"] - 400 / 60) < .3, s)
 

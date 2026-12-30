@@ -1,7 +1,7 @@
 """Asks an AI one question about a table: is there food now that was not there when these guests sat down?
 
 tables.py notices that something new lies still on a table and gives two pictures of the table top: from when the guests
-sat down, and now. Everything around the table, and heads, are painted grey there. Who answers is the choice of the setup:
+sat down, and now. A yellow line shows which table is meant. Who answers is the choice of the setup:
   claude   Claude on this laptop: a folder in jobs/ for each question, for the agent table-look (Haiku)
   api      the Claude API with the company's key, the same model and question
 With nobody, the free AI, no Claude looking or the daily limit reached, nothing is asked: the camera decides alone, by the
@@ -14,9 +14,9 @@ import cv2
 
 from plates import ANSWERS, ANSWER_WITHIN, JOBS, NAMES, SYSTEM, YES_NO, ClaudeApi, Wrong, rel, shape
 
-TASK = """Both pictures show the same restaurant table from above, by the same camera. The first is from when the guests sat
-down, the second is from now. Grey is painted on purpose: around the table, and where somebody is over it. Grey is not a
-change.
+TASK = """Both pictures show the same restaurant table, by the same camera. The first is from when the guests sat down, the
+second is from now. The yellow line is drawn on purpose: it goes around the table that is meant. People and other tables may
+be in the picture too. Judge only what lies on the table inside the yellow line.
 Compare the table tops and answer:
 - new_food: is there a plate, bowl, basket or tray with food now that was not there before? Plates that were already there
   in the first picture don't count, also when they were moved. A drink, an empty plate, cutlery, a phone, a menu, a bag or
