@@ -27,8 +27,7 @@
       "Edit(/.claude/**)",
       "Edit(/CLAUDE.md)",
       "Edit(/START-HERE.md)",
-      "Edit(/*.bat)",
-      "Read(/data/plates/**)"
+      "Edit(/*.bat)"
     ],
     "deny": [
       "Read(/data/setup*)",

@@ -14,7 +14,7 @@ Skill: `/practice-test`. Sample videos, no password, no real people of the outle
 | Door | In 8 minutes of practice at least 55 walk-ins (61 are right) |
 | Tables | Only with **Claude on this laptop** as the checker: the waits on the page are at most 30 seconds away from Akif's own watch. With nobody checking, most waits stay unmeasured. That is known and no fault |
 | Program | After 5 minutes there are walk-ins, running clocks at the tables and plates, and every camera works |
-| Plate check | About 10 plates are checked without help, and Akif marks each one |
+| Plate check | About 8 plates (the limit in practice) are checked without help. Akif looks at the results; nothing has to be marked |
 | Restart | The numbers are still there. The time in between is "not measured", not 0 |
 | Report | Akif can read it without help |
 
@@ -23,10 +23,8 @@ Skill: `/practice-test`. Sample videos, no password, no real people of the outle
 ## Part 2: with the cable, at Cathay
 Skill: `/plug-in-test`. It starts with a tick list. If one point is missing, part 2 waits.
 
-- A written yes from Ms Azren, with Mr Jon told, also for photos of real plates and table tops going to Claude
 - The staff know that the waiting time at the tables is measured, and that it is about the kitchen, not about one person
-- The view-only login and the addresses of both recorders
-- The training switch of the Claude account is off
+- The view-only login, and the address of the recorder with the chosen cameras (the second recorder only if a camera is on it)
 - Part 1 is done
 - The outlet manager knows
 
@@ -42,6 +40,8 @@ The cable goes into socket 13 of the black TP-Link switch, only if it is empty. 
 ## Part 3: comparing with reality
 Only this part shows whether the numbers are right. The person who counts must not see the program's number first.
 
+The buttons **Right** and **Wrong** are hidden since 30 December 2026. They show only in **Test mode** (Features tab, off at the start), for a test round. The AI checks without them and does not learn from them.
+
 ### People at the door
 Count by hand for 10 half-hours, spread over quiet and busy times. At least 100 people in total, better 200.
 - **Pass:** the total is at most 10% off, and no busy half-hour is more than 20% off.
@@ -50,7 +50,7 @@ Count by hand for 10 half-hours, spread over quiet and busy times. At least 100 
 
 ### The waiting time at the tables
 The number says: from sitting down until the first food is on the table. Time spent ordering before sitting down is not in it.
-- Time 100 visits with a watch, over several days, also in the rush. Mark each on the page: **Right** = at most 2 minutes off.
+- Time 100 visits with a watch, over several days, also in the rush. Mark each on the page in Test mode: **Right** = at most 2 minutes off.
 - **Pass:** 90 of 100 are right, and at least 75 of 100 visits could be measured.
 - Tables farther than about 6 metres from the camera are left out: a plate is too small there.
 - Write down **every** group by hand, also those the page misses. Right and Wrong only show the visits that got a number.

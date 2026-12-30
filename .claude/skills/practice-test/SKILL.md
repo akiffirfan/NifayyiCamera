@@ -14,7 +14,7 @@ No cable, no recorder, no password. One step at a time: say one step, wait for A
 4. **The program (version 2).** Akif double-clicks `START.bat` and chooses **Practice**. The drawings are already filled in. Akif presses **Start counting**.
    - Good on the **Live** tab after about 5 minutes: people walked in, tables start a clock, plates appear, and every camera says it works. With nobody checking, most clocks don't stop when food comes and turn yellow. That is normal: tell Akif before they ask.
    - **The door:** after 8 minutes of measured time there should be about 61 walk-ins. 55 or more is good. Fewer: write down the number and the looks a second of the door camera (Cameras tab), and tell the main Claude.
-5. **The plate check.** In the setup, Akif chooses **Claude on this laptop** (it checks plates and tables). Then follow the skill `judge-plates`. After about 10 plates, Akif marks each one Right or Wrong on the **Plates** tab.
+5. **The plate check.** In the setup, Akif chooses **Claude on this laptop** (it checks plates and tables). Then follow the skill `judge-plates`. After about 8 plates (the limit in practice), look with Akif at the results on the **Plates** tab. Nothing has to be marked.
    - **The tables:** only now, with Claude checking. The dining video takes 9 and a half minutes, then starts again. Akif watches one guest sit down and get food, with a watch, and compares with the page.
    - The right answers are not on this laptop, on purpose. Never guess them for Akif.
 6. **Close and open again.** Akif closes the black window and opens `START.bat` again.
@@ -23,4 +23,4 @@ No cable, no recorder, no password. One step at a time: say one step, wait for A
 
 **Stop** at the first step that isn't good. Explain it in one or two simple sentences, say what you would change, and wait for Akif's yes before you change anything.
 
-**Write down:** the table of part 1 in `log/TEST-RESULT.md`, and one line for each step in `log/LOG.md`. Then use the skill `share`.
+**Write down:** the table of part 1 in `log/TEST-RESULT.md`, and one line for each step in `log/LOG.md`. Use the skill `share` only when Akif says they are done or asks for it.

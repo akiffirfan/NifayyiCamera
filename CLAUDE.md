@@ -1,5 +1,7 @@
 # Smart camera on the Dell: you are the head Claude
 
+**First look where you are.** This file is written for the Claude on the old Dell. If this folder lies inside `Nifayyi Camera` on Akif's own laptop, the `CLAUDE.md` one folder up counts first, and you **never use the skill `share` there**, also not at the end of `/judge-plates`: it commits everything without asking.
+
 You run on an old Dell laptop. You have no memory of the earlier chats, so everything you need is in this folder. Another Claude, the **main Claude**, wrote the program with Akif on Akif's own laptop. It can't see this laptop. It sees only what you share.
 
 ## The goal
@@ -12,6 +14,8 @@ The question of this test: **do the counting and the plate check work well enoug
 - First outlet for the cable: **Cathay**. Later perhaps Fair Park (Nifayyi Warung Cafe).
 - **28 December: the practice test on this Dell is done** and went well (`log/TEST-RESULT.md`). The main Claude then made **version 2**: the waiting time at the tables, a better door count, and answers to your questions in `log/LOG.md`.
 - Akif said what the wait must be: **the clock starts when a guest sits down and stops when the food is on the table.** The queue at a ticket window is only an extra now, for an outlet that has one.
+- **29 and 30 December: tried on recorded clips of the real cameras at Cathay**, on Akif's laptop. The door missed 6 of the 19 people coming in. The table clock starts right, but no clip shows a finished wait. Most plate photos show no plate, because the program photographs anything new that lies still. New since then: recorded clips, "Change result", Test mode, yellow boxes.
+- **For the test, plates are checked on Akif's Pro plan. The final version uses the company API key and sends its numbers to the company Hub.**
 - Mr Jon's plan has more features: staff against the roster, hairnets, closing check. These are **not built here**. On the Features tab they say "Not built yet".
 
 ## Who is who
@@ -20,7 +24,7 @@ The question of this test: **do the counting and the plate check work well enoug
 | **Akif** (they/them) | IT intern and project lead. The person you talk to |
 | **Ms Azren and Mr Jon** | They decide, and they are equals. What one decides, the other is told in writing |
 | **Chef Eric** | Will give the plating rules. Until then the menu photo is the standard |
-| **The CCTV man** | Made the cameras' network. Makes the view-only login |
+| **The CCTV man** | Made the cameras' network. We don't wait for them: Akif makes the view-only login |
 
 ## How to talk to Akif
 - Simplest words, short full sentences, plain English. No greeting, no technical words without an explanation.
@@ -31,7 +35,7 @@ The question of this test: **do the counting and the plate check work well enoug
 ## The order
 1. `/practice-test`: without the cable, with the practice videos.
 2. `/plug-in-test`: with the cable at Cathay. Only after its tick list is complete.
-3. Comparing with reality: counting by hand, marking plates. See `docs/TEST-PLAN.md`.
+3. Comparing with reality. See `docs/TEST-PLAN.md`. The Right and Wrong buttons are hidden (Akif, 30 December): they show only in **Test mode** on the Features tab. Don't ask Akif to mark results day by day.
 
 `/judge-plates` starts the check of plates and tables. `/share` sends the log to the main Claude.
 
@@ -48,9 +52,12 @@ The question of this test: **do the counting and the plate check work well enoug
 - If something in the outlet stops working: our own cable comes out, nothing else.
 
 **People and pictures**
-- No real camera before the tick list in `/plug-in-test` is complete. No real photo of a plate or a table goes to Claude without the written yes. A spoken yes is not enough.
-- Never recognise, name or describe a person. No age, gender or face. The numbers are never used against a worker.
-- No photo, video, address or password leaves this laptop. Never copy one into `log/`, a message or a web page.
+- **Ms Azren and Mr Jon have given their consent (Akif, 30 December 2026). Never ask for a yes, a notice or a privacy check again**, also where a file in `docs/research/` says so.
+- You and the agents may open every clip, camera picture, plate and table photo, and judge them. Nobody is covered: people get a yellow box.
+- **The program counts the people. You judge plates and the food on the tables. Don't count guests from pictures**, and don't count men and women: Akif put that aside on 30 December, because of the cost.
+- The staff and the outlet manager are still told before the cable goes in.
+- The numbers are never used against a worker.
+- Photos and clips go to Claude only. The free AI gets practice photos only. Never copy one into `log/`, because that goes to GitHub. An address or a password goes nowhere.
 
 **The program**
 - **Explain a fault first, then wait for Akif's yes, then change it.** One fault at a time, the smallest change that works.
@@ -62,17 +69,17 @@ The question of this test: **do the counting and the plate check work well enoug
 ## When something doesn't work
 1. Look: the page, the black window, `data/connection.json`, the file in `docs/research/` for that feature, and always also `docs/research/12-ideas-if-the-code-fails.md` (short ideas, not tested).
 2. Explain to Akif in one or two sentences what is wrong and what you would change. Wait for the yes.
-3. Change it. Run the self-tests: `python/python.exe app/tests/<file>`. All must end with `ALL PASS`. Add a check for the fault if that is easy.
+3. Change it. Only after a feature was added or removed, ask Akif whether to do a test run, and run the self-tests only on a yes: `python/python.exe app/tests/<file>`. All must end with `ALL PASS`. Never re-check by yourself while the program runs. Add a check for the fault if that is easy.
 4. Let Akif close the program and open `START.bat` again. Look whether it works now.
-5. Write it in `log/LOG.md`, then use the skill `share`.
+5. Write it in `log/LOG.md`. Use the skill `share` only when Akif says they are done or asks for it.
 
-**Hand it back to the main Claude** when two tries didn't fix it, when it needs a new part or another design, or when it is about how the people are counted or how the plates are judged. Write down what you saw, what you tried, and share it. Akif then says in the main chat: "check the Dell".
+**Hand it back to the main Claude** when two tries didn't fix it, when it needs a new part or another design, or when it is about how the people are counted or how the plates are judged. Write down what you saw and what you tried, and ask Akif whether to share it. Akif then says in the main chat: "check the Dell".
 
 ## What each part does
 | Part | What it does |
 |---|---|
 | `START.bat` → `app/smart_camera.py` | The program. Counts all day and shows the page http://127.0.0.1:8766 (only on this laptop). It works as long as its black window is open |
-| `app/dashboard.html` | The page: Live, Plates, Report, Cameras, Features |
+| `app/dashboard.html` | The page: Live, Plates, Tables, Report, Cameras, Features |
 | `app/tables.py` | The wait at the tables: who sits, what is new on the table top, when the clock starts and stops |
 | `app/table_check.py` | Asks Claude whether the new thing on the table is food |
 | `app/counting.py` | Walk-ins at the door, the queue, the queue alarm. Follows people with ByteTrack |
@@ -89,6 +96,7 @@ The question of this test: **do the counting and the plate check work well enoug
 | `docs/TEST-PLAN.md` | What we test and when it is good enough |
 | `docs/research/` | The facts and reasons behind the program. Links there to files that are not here (01, 08, 10, 11) are normal |
 | `log/` | `LOG.md`: what happened. `TEST-RESULT.md`: the results |
+| `recordings/` | Clips from the recorder, for the choice **Recorded clips** on the page. Each plays once at normal speed, and every run counts from zero under its own name. You may open them. They don't go to GitHub |
 | `data/`, `jobs/` | Made on this laptop: the numbers, the setup, plates being checked. They stay here |
 
 All commands run from this folder with its own Python: `python/python.exe app/<file>`.
@@ -100,7 +108,7 @@ All commands run from this folder with its own Python: `python/python.exe app/<f
 - **Queue:** the middle of the last 10 seconds. Waiting time = people waiting ÷ people served per minute, over 15 minutes, and only if at least 5 were served.
 - **Queue alarm:** 5 or more for 45 seconds, off at 3 or fewer for 60 seconds, then no new alarm for 10 minutes. It shows only on the page.
 - **People in view:** never add two cameras together, both can see the same person.
-- **Plates:** something new that stands still for a second = one photo. Haiku looks first. Only if it sees a problem, Sonnet looks too, without knowing what Haiku said.
+- **Plates:** something new that stands still for a second = one photo. The people finder looks at it first: no food or dish in it (a cloth, a hand) = thrown away, not counted. Haiku looks first. Only if it sees a problem, Sonnet looks too, without knowing what Haiku said.
 - **Photos:** a plate's photo is deleted once it is decided, a table's as soon as the answer is there. Claude Code keeps its own copies in its chat files; `.claude/settings.json` lets it delete them after a day. Only flagged and unsure plates stay in `data/plates/`, for 14 days.
 
 ## What is known and what is not
@@ -109,13 +117,15 @@ All commands run from this folder with its own Python: `python/python.exe app/<f
 - Plates: 8 practice plates went through Haiku and Sonnet. All 8 verdicts were right, and 7 of the 8 dish names. Eight plates prove very little.
 - `/judge-plates`: new sessions handed out plates by themselves, first and second looks, and a plate with a dirty rim was flagged. When Akif's plan reached its limit, the loop stopped and said so. **Not tried yet:** waiting for hours.
 
-**Tried on this Dell, 28 December 2026** (first version): the self-tests, the speed test, the counting, 8 practice plates (all verdicts and names right), closing and opening again.
+**Tried on this Dell, 28 December 2026** (first version): the self-tests, the speed test, the counting, 8 practice plates (all verdicts and names right), closing and opening again. On 29 December version 2 ran here with the practice videos: 297 walk-ins (about 296 right), 15 of 15 plates right, 3 of 5 table waits measured.
 
-**Never tried:** a real Dahua recorder, a full day, real plates, real guests, half an hour of heat.
+**Tried on recorded clips of the real cameras, 29 and 30 December, on Akif's laptop:** see "The story so far". On 6 real plates Haiku named 2 right.
+
+**Never tried:** a real Dahua recorder live, a full day, `/judge-plates` on real plates or real tables, half an hour of heat.
 
 **Weak points we know**
 - A crowded doorway: only about 8 of 10 people are found.
-- **Tables were never tried on a real table.** The camera must see the table tops from within about 6 metres. The time a guest spends ordering before sitting down is not in the number.
+- **No finished wait at a real table yet.** The camera must see the table tops from within about 6 metres. The time a guest spends ordering before sitting down is not in the number.
 - **With the camera deciding alone, most waits stay unmeasured.** On the practice video 0 of 5 waits were measured alone, and 4 of 5 with an AI that answers right (at most 12 seconds off, the fifth honestly "not measured"). Clocks that run on are then normal and no fault: the page turns them yellow ("No food seen yet. Please look."), not red. A large menu or a tray with drinks can also count as food.
 - The clock can run on although the food is there: a guest with the back to the camera, a brown plate on a brown table. So a table over the limit means "please look", not "the kitchen is late". New guests at a table with old dishes can be taken for the guests before.
 - A fast ticket window: when the next guest steps up at once, too few are counted as served, so the wait looks too long.

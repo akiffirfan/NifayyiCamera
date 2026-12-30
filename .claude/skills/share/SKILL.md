@@ -1,6 +1,6 @@
 ---
 name: share
-description: Sends the log and any fixes to Akif's main Claude through GitHub, or fetches what the main Claude changed. Use after every test part and every fix, when Akif types /share, and when Akif asks for the new version.
+description: Sends the log and any fixes to Akif's main Claude through GitHub, or fetches what the main Claude changed. Use ONLY when Akif says they are done or finished, types /share, or asks for the new version. Never by itself after a step, a test or a fix. Never on Akif's own laptop.
 ---
 
 `app/share.py` is the only way to send anything. Never use `git push` yourself.

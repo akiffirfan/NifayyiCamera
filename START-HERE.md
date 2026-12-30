@@ -10,7 +10,7 @@ What this folder does: it counts people, measures how long guests wait for their
 
    `irm https://claude.ai/install.ps1 | iex`
 
-5. Turn off the switch that lets Anthropic learn from your chats: https://claude.ai/settings/data-privacy-controls
+5. If you like, turn off the switch that lets Anthropic learn from your chats: https://claude.ai/settings/data-privacy-controls
 
 ## 2. Get this folder and start Claude in it
 1. Is an older copy running? Close its black window, and close Claude there. The old folder can stay, but never open both.
@@ -22,7 +22,7 @@ What this folder does: it counts people, measures how long guests wait for their
 
    `claude`
 
-   The first line opens a window to sign in to GitHub.
+   The first line opens a window to sign in to GitHub, if the repository is Private.
 3. Sign in to Claude with your own Pro plan, if it asks. It also asks whether you trust this folder: say yes.
 4. Type `start`. From here Claude tells you every step.
 
@@ -33,9 +33,8 @@ Type `/practice-test`. It uses sample videos. You need no cable and no password.
 
 ## 4. Test with the cable, at Cathay
 Only when you have all of these:
-- [ ] a written yes from Ms Azren, with Mr Jon told, also for photos of real plates and table tops going to Claude
 - [ ] the staff know that the waiting time at the tables is measured
-- [ ] the view-only login `nfybox` and the addresses of both recorders
+- [ ] the view-only login `nfybox`, and the address of the recorder with the chosen cameras (the second recorder only if a camera is on it)
 - [ ] the outlet manager knows about it
 
 Then type `/plug-in-test`. The cable goes into **socket 13** of the black TP-Link switch, only if it is empty.
@@ -45,7 +44,7 @@ Then type `/plug-in-test`. The cable goes into **socket 13** of the black TP-Lin
 ## Three things to remember
 - **Never type a password in the Claude chat.** Type it on the page of the program. Refused twice? Stop and ask the person who made it.
 - **The black window must stay open.** Close it, and the counting stops. Closing the lid stops it too.
-- **After every test Claude shares the log.** Then tell your main Claude: `check the Dell`. The first time, GitHub asks you to sign in. The log goes into your private repository `NifayyiCamera`, on the branch `dell`.
+- **When you say you are done, Claude shares the log.** It never does that by itself. Then tell your main Claude: `check the Dell`. The first time, GitHub asks you to sign in. The log goes into your repository `NifayyiCamera`, on the branch `dell`. As long as that repository is public, nothing is sent: set it to Private on GitHub first.
 
 ## The files you click
 | File | What for |
